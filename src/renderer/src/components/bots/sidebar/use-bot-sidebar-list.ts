@@ -35,7 +35,10 @@ export function useBotSidebarList(
   botWorkspaceId: string | null,
   activeWorkspaceId: string | null,
   tabScoped: boolean,
-  foldersEnabled: boolean
+  foldersEnabled: boolean,
+  /** Entries only another Space lists, so a folder holding nothing else stays there. */
+  inOtherSpaces: ReadonlySet<string> | null = null,
+  allEntries: readonly BotSidebarSelectionEntry[] = savedEntries
 ) {
   // Compute home & worker statuses once and share across sorting and folded preview.
   const ownershipIndex = useWindowOwnershipIndex()
@@ -67,11 +70,16 @@ export function useBotSidebarList(
   )
   const hidesPoppedOut =
     useAppStoreKey('botSidebarView', (s) => s.hidePoppedOutBots) && canHidePoppedOut()
-  const shownLayout = useMemo(
-    () =>
-      hidesPoppedOut ? withoutFoldersElsewhere(layout, savedEntries, poppedOutEntryKeys) : layout,
-    [hidesPoppedOut, layout, savedEntries, poppedOutEntryKeys]
-  )
+  const shownLayout = useMemo(() => {
+    if (!hidesPoppedOut && !inOtherSpaces) {
+      return layout
+    }
+    const elsewhere = new Set(inOtherSpaces)
+    if (hidesPoppedOut) {
+      poppedOutEntryKeys.forEach((key) => elsewhere.add(key))
+    }
+    return withoutFoldersElsewhere(layout, allEntries, elsewhere)
+  }, [hidesPoppedOut, inOtherSpaces, layout, allEntries, poppedOutEntryKeys])
   const sortBy = useAppStoreKey('botSidebarView', (s) => s.sortBy)
   const manual = sortBy === 'manual'
   const hideSleeping = useAppStoreKey('botSidebarView', (s) => s.hideSleepingBots) && !tabScoped

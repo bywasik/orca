@@ -51,6 +51,10 @@ function focusIsNowhere(): boolean {
   return !focused || focused === document.body || !focused.isConnected
 }
 
+type SearchableEntry =
+  | { kind: 'bot'; home: { id: string }; id: string }
+  | { kind: 'group'; id: string }
+
 /**
  * The Bots section's search session. One generation fences everything a selection does after it
  * starts (a group's open, its error, closing, unfolding, the row focus): any newer action ends it.
@@ -58,14 +62,14 @@ function focusIsNowhere(): boolean {
 export function useBotSidebarSearch({
   listRef,
   savedEntries,
+  allEntries = savedEntries,
   onOpenBot,
   enabled = true
 }: {
   listRef: React.RefObject<HTMLDivElement | null>
-  savedEntries: readonly (
-    | { kind: 'bot'; home: { id: string }; id: string }
-    | { kind: 'group'; id: string }
-  )[]
+  savedEntries: readonly SearchableEntry[]
+  /** With the bots of other Spaces, whose rows are only out of sight. */
+  allEntries?: readonly SearchableEntry[]
   onOpenBot: () => void
   enabled?: boolean
 }): BotSidebarSearchState {
@@ -238,18 +242,18 @@ export function useBotSidebarSearch({
 
   // Forget what removed bots last saw, so the auto-unfold memory doesn't grow.
   useEffect(() => {
-    const liveKeys = new Set(savedEntries.map((entry) => entry.id))
+    const liveKeys = new Set(allEntries.map((entry) => entry.id))
     pruneBotSidebarChildren(liveKeys)
     pruneBotSidebarPaging(liveKeys)
     pruneBotSidebarOlderChats(liveKeys)
     pruneBotAutoUnfoldMemory(
       new Set(
-        savedEntries.flatMap((entry) =>
+        allEntries.flatMap((entry) =>
           entry.kind === 'bot' ? [getLineageGroupKey(folderWorkspaceKey(entry.home.id))] : []
         )
       )
     )
-  }, [savedEntries])
+  }, [allEntries])
 
   return {
     focusRequest,

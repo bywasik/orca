@@ -23,6 +23,8 @@ export type FolderDrag = {
   visibleEntries: readonly Entry[]
   selectedEntries: readonly Entry[]
   clearSelection: () => void
+  /** The list leaves out what other Spaces hold. */
+  partial?: boolean
 }
 
 function targetAt(list: HTMLElement, point: PointerEvent, dragId: string, manual: boolean) {
@@ -184,8 +186,8 @@ function restoreFolderLayout(before: FolderLayout, after: FolderLayout): () => P
   }
 }
 
-function dropOrder({ layout, order, visibleEntries }: FolderDrag): DropOrder {
-  const partial = isSecondaryAppWindow()
+function dropOrder({ layout, order, visibleEntries, ...drag }: FolderDrag): DropOrder {
+  const partial = drag.partial || isSecondaryAppWindow()
   const folders = partial ? layout.folders.map(({ id }) => `folder:${id}`) : []
   return {
     savedOrder: order,

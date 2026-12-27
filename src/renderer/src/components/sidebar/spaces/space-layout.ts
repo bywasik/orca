@@ -38,6 +38,10 @@ export const groupSpaceKey = (hostId: ExecutionHostId, projectGroupId: string): 
 export const chatSpaceKey = (hostId: ExecutionHostId, folderWorkspaceId: string): string =>
   `chat:${hostId}|${folderWorkspaceId}`
 
+/** A bot or group chat without a project, named as its sidebar row is. */
+export const botSpaceKey = (bot: { hostId: ExecutionHostId; id: string }): string =>
+  `bot:${bot.hostId}/${bot.id}`
+
 /** Throws on a damaged value, so a save can set it aside instead of dropping it. */
 export function readSpaceLayout(raw: string | null): SpaceLayout {
   if (raw === null) {

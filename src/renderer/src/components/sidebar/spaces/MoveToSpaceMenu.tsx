@@ -1,5 +1,14 @@
 import { GalleryHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
 import {
+  ContextMenuItem,
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger
+} from '@/components/ui/context-menu'
+import {
   DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -13,10 +22,15 @@ import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import { getProjectGroupSubtreeIds } from '#shared/project/groups/project-groups'
 import type { Repo } from '#shared/repository/repo-types'
 import { getProjectGroupExecutionHostIdForRows } from '#shared/sidebar-list/hosts/host-filtering'
+import { botSidebarEntryKey } from '@/components/bots/hosts/bot-sidebar-entry-keys'
 import { useTranslate } from '@/i18n/use-translate'
+import { useBots } from '@/lib/bot-catalog'
+import { useBotGroups } from '@/lib/bot-group-list'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { spaceKeyOfBot } from './space-bots'
 import {
+  botSpaceKey,
   DEFAULT_SPACE_ID,
   groupSpaceKey,
   hasSpaces,
@@ -31,50 +45,73 @@ import { saveSpaces, useSpaces } from './space-storage'
 import { useDeleteSpace } from './use-delete-space'
 import { SpaceGlyph } from './SpaceGlyph'
 
+const DROPDOWN = {
+  Item: DropdownMenuItem,
+  RadioGroup: DropdownMenuRadioGroup,
+  RadioItem: DropdownMenuRadioItem,
+  Separator: DropdownMenuSeparator,
+  Sub: DropdownMenuSub,
+  SubContent: DropdownMenuSubContent,
+  SubTrigger: DropdownMenuSubTrigger
+}
+const CONTEXT = {
+  Item: ContextMenuItem,
+  RadioGroup: ContextMenuRadioGroup,
+  RadioItem: ContextMenuRadioItem,
+  Separator: ContextMenuSeparator,
+  Sub: ContextMenuSub,
+  SubContent: ContextMenuSubContent,
+  SubTrigger: ContextMenuSubTrigger
+}
+
 /** `keys`: everything the row stands for, which moves together out of `spaceId`. */
 function MoveToSpaceMenu({
   keys,
   spaceId,
-  label
+  label,
+  context = false
 }: {
   keys: readonly string[]
   spaceId: string
   label?: string
+  /** Inside a right-click menu, whose parts are its own. */
+  context?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const { layout } = useSpaces()
   if (!isMainWindow()) {
     return null
   }
+  const Menu = context ? CONTEXT : DROPDOWN
   return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger>
+    <Menu.Sub>
+      <Menu.SubTrigger>
         <GalleryHorizontal className="size-3.5" />
         {label ?? t('sidebar.spaces.moveTo', 'Move to Space')}
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent scrollable>
+      </Menu.SubTrigger>
+      <Menu.SubContent scrollable>
         {hasSpaces(layout) ? (
           <>
-            <DropdownMenuRadioGroup
+            <Menu.RadioGroup
               value={spaceId}
               onValueChange={(id) => saveSpaces((current) => moveKeysToSpace(current, keys, id))}
             >
               {layout.spaces.map((space) => (
-                <DropdownMenuRadioItem key={space.id} value={space.id}>
+                <Menu.RadioItem key={space.id} value={space.id}>
                   <SpaceGlyph emoji={space.emoji} />
-                  {spaceName(space, t)}
-                </DropdownMenuRadioItem>
+                  <span className="max-w-48 truncate">{spaceName(space, t)}</span>
+                </Menu.RadioItem>
               ))}
-            </DropdownMenuRadioGroup>
-            <DropdownMenuSeparator />
+            </Menu.RadioGroup>
+            <Menu.Separator />
           </>
         ) : null}
-        <DropdownMenuItem onSelect={() => openSpaceDialog({ kind: 'new', keys })}>
+        <Menu.Item onSelect={() => openSpaceDialog({ kind: 'new', keys })}>
           <Plus className="size-3.5" />
           {t('sidebar.spaces.newEllipsis', 'New Space…')}
-        </DropdownMenuItem>
-      </DropdownMenuSubContent>
-    </DropdownMenuSub>
+        </Menu.Item>
+      </Menu.SubContent>
+    </Menu.Sub>
   )
 }
 
@@ -93,6 +130,27 @@ export function MoveProjectToSpaceMenu({
       label={label}
     />
   )
+}
+
+/** For bot and group rows, by sidebar key. A bot with a project is listed wherever that project is. */
+export function MoveBotsToSpaceMenu({
+  rowKeys
+}: {
+  rowKeys: readonly string[]
+}): React.JSX.Element | null {
+  const { layout } = useSpaces()
+  const catalog = {
+    repos: useAppStoreKey('repos'),
+    projects: useAppStoreKey('projects')
+  }
+  const bots = [...useBots(), ...useBotGroups()].filter((bot) =>
+    rowKeys.includes(botSidebarEntryKey(bot))
+  )
+  const keys = bots.map(botSpaceKey)
+  const movable = bots.every((bot) => spaceKeyOfBot(catalog, bot) === botSpaceKey(bot))
+  return movable && keys.length > 0 ? (
+    <MoveToSpaceMenu context keys={keys} spaceId={spaceIdOfKey(layout, keys[0])} />
+  ) : null
 }
 
 export function MoveGroupToSpaceMenu({ group }: { group: ProjectGroup }): React.JSX.Element | null {

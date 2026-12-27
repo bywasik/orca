@@ -1,5 +1,6 @@
 import { botSidebarEntryKey } from '../../hosts/bot-sidebar-entry-keys'
 import { MoveToBotFolder } from '../../folders/BotFolderMenu'
+import { MoveBotsToSpaceMenu } from '@/components/sidebar/spaces/MoveToSpaceMenu'
 import React from 'react'
 import {
   Bell,
@@ -78,6 +79,7 @@ function BotSidebarRowMenuItems({
         {t('bots.row.rename', 'Rename')}
       </ContextMenuItem>
       <MoveToBotFolder keys={[entryKey]} />
+      <MoveBotsToSpaceMenu rowKeys={[entryKey]} />
       {menuItems}
       <ContextMenuItem disabled={actionsDisabled} onSelect={toggleUnread}>
         {isUnread ? <BellOff className="size-3.5" /> : <Bell className="size-3.5" />}

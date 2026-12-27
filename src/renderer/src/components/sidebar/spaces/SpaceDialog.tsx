@@ -77,7 +77,7 @@ function SpaceForm({ action, open }: { action: SpaceDialogAction; open: boolean 
         <DialogDescription>
           {t(
             'sidebar.spaces.description',
-            'A Space shows only its own projects and threads in the sidebar.'
+            'A Space shows only its own projects, threads, and bots in the sidebar.'
           )}
         </DialogDescription>
       </DialogHeader>

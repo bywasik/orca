@@ -214,6 +214,8 @@ export const FolderMenuContext = createContext<{
   edit: (action: FolderAction) => void
   move: (keys: readonly string[], id: string | null) => void
   newBot?: (folderId: string) => void
+  /** Entries only another Space lists. */
+  inOtherSpaces: ReadonlySet<string> | null
   pins: PinMenu | null
 } | null>(null)
 

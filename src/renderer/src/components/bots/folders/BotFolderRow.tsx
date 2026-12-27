@@ -48,7 +48,7 @@ function FolderActions({ row, context = false }: { row: FolderRow<Entry>; contex
     return null
   }
   const { folder } = row
-  const { pins, manualOrder, edit, newBot } = menu
+  const { pins, manualOrder, edit, newBot, inOtherSpaces } = menu
   const pinned = pins?.own?.has(row.id) === true
   // Pinned and unpinned folders each move among their own kind.
   const rootIds = pinned ? pins.listed : menu.rootIds.filter((id) => !pins?.own?.has(id))
@@ -93,8 +93,8 @@ function FolderActions({ row, context = false }: { row: FolderRow<Entry>; contex
         <ArrowDown />
         {t('bots.folders.down', 'Move down')}
       </Item>
-      {/* It would also break up the members this window does not show. */}
-      {!isSecondaryAppWindow() && (
+      {/* It would also break up the members this window or Space does not show. */}
+      {!isSecondaryAppWindow() && !folder.keys.some((key) => inOtherSpaces?.has(key)) && (
         <>
           <Separator />
           <Item variant="destructive" onSelect={() => edit({ kind: 'delete', folder })}>

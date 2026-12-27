@@ -15,6 +15,8 @@ import { getRepoHostIdentity } from '#shared/repository/repo-host-identity'
 import type { Repo } from '#shared/repository/repo-types'
 import { isWorktreeRetiredByRemoval } from '#shared/worktree/removal/removal-visibility'
 import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
+import { subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
+import { subscribeToBotGroupChanges } from '@/lib/bot-group-catalog-snapshot'
 import { isAutomaticWorkspaceOpen } from '@/lib/workspace/activation/automatic-workspace-open'
 import {
   isMainWindow,
@@ -28,6 +30,7 @@ import { sleepingAgentRecordIndex } from '@/store/terminals/sleep/sleeping-agent
 import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { getPublishedVisibleWorktreeShortcutTargets } from '../worktree-list/listing/visible-worktrees'
+import { takeNewBotKeys } from './space-bots'
 import {
   chatSpaceKey,
   claimingSpaceId,
@@ -256,7 +259,25 @@ function spaceIdOfOtherCopies(state: AppState, repo: Repo, layout: SpaceLayout):
     : spaceIdOfKey(layout, projectSpaceKey(copies[0]))
 }
 
+/** A reload lists everything anew, so only what came after it counts. */
+const justAddedSince = (): number => Math.max(Date.now() - JUST_ADDED_MS, performance.timeOrigin)
+
 type AddedKey = { key: string; spaceId: string }
+
+function join(added: readonly AddedKey[]): void {
+  const { layout } = readSpaces()
+  const moving = added.filter(({ key }) => claimingSpaceId(layout, key) === undefined)
+  if (moving.length > 0) {
+    saveSpaces((current) =>
+      moving.reduce((next, { key, spaceId }) => moveKeysToSpace(next, [key], spaceId), current)
+    )
+  }
+}
+
+function joinNewBots(): void {
+  const spaceId = readSpaces().active.id
+  join(takeNewBotKeys(useAppStore.getState(), justAddedSince()).map((key) => ({ key, spaceId })))
+}
 
 /** What was just created joins the Space on screen, or it would vanish as soon as it was added. */
 function keysJustAdded(
@@ -264,8 +285,7 @@ function keysJustAdded(
   previous: AppState,
   { layout, active }: SpaceSnapshot
 ): AddedKey[] {
-  // A reload lists every project anew, so only what came after it counts.
-  const since = Math.max(Date.now() - JUST_ADDED_MS, performance.timeOrigin)
+  const since = justAddedSince()
   const added: AddedKey[] = []
   if (state.repos !== previous.repos) {
     const known = new Set(previous.repos.map(getRepoHostIdentity))
@@ -304,7 +324,7 @@ function keysJustAdded(
       }
     }
   }
-  return added.filter(({ key }) => claimingSpaceId(layout, key) === undefined)
+  return added
 }
 
 /** A row on the list can belong to a parent in this Space, so opening it needs no other one. */
@@ -324,20 +344,22 @@ const FOLLOWED_KEYS = [
 /** Keeps the sidebar on the Space of whatever the user opens, from search, a notification or Back. */
 export function followWorkspaceSpaces(): () => void {
   let previous = useAppStore.getState()
-  return subscribeAppStoreKeys(FOLLOWED_KEYS, () => {
+  // Bots from before the second Space was made stay where they are.
+  takeNewBotKeys(previous, Infinity)
+  const stopBots = subscribeToBotChanges(joinNewBots)
+  const stopGroups = subscribeToBotGroupChanges(joinNewBots)
+  const stopStore = subscribeAppStoreKeys(FOLLOWED_KEYS, () => {
     const state = useAppStore.getState()
     const before = previous
     previous = state
+    if (selectFolderWorkspaces(state) !== selectFolderWorkspaces(before)) {
+      joinNewBots()
+    }
     const spaces = readSpaces()
     if (!hasSpaces(spaces.layout)) {
       return
     }
-    const added = keysJustAdded(state, before, spaces)
-    if (added.length > 0) {
-      saveSpaces((layout) =>
-        added.reduce((next, { key, spaceId }) => moveKeysToSpace(next, [key], spaceId), layout)
-      )
-    }
+    join(keysJustAdded(state, before, spaces))
     const place = activePlace(state)
     if (
       !place ||
@@ -357,4 +379,9 @@ export function followWorkspaceSpaces(): () => void {
       }
     }
   })
+  return () => {
+    stopBots()
+    stopGroups()
+    stopStore()
+  }
 }

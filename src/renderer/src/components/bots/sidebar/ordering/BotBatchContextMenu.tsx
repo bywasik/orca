@@ -1,4 +1,5 @@
 import { MoveToBotFolder } from '../../folders/BotFolderMenu'
+import { MoveBotsToSpaceMenu } from '@/components/sidebar/spaces/MoveToSpaceMenu'
 import React, { useMemo } from 'react'
 import { BellMinus, BellRing, Mail, MailOpen, Pause, Play, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -183,6 +184,7 @@ export function BotBatchContextMenuContent({
       />
 
       <MoveToBotFolder keys={entries.map((e) => e.id)} />
+      <MoveBotsToSpaceMenu rowKeys={entries.map((e) => e.id)} />
       {pausableBots.length === 0 && resumableBots.length === 0 ? (
         <ContextMenuItem disabled>
           <Pause className="size-3.5" />

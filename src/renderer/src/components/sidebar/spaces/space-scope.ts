@@ -14,13 +14,12 @@ import {
 } from '#shared/sidebar-list/hosts/host-filtering'
 import { parseWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import type { Worktree } from '#shared/worktree/types'
-import { readBots } from '@/lib/bot-catalog-snapshot'
-import { findBotByWorkspace } from '@/lib/bots/workspaces/bot-workspace'
 import { findIndexedRepoOwnerForHost } from '@/lib/workspace/ownership/repo-owner-index'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
 import type { AppState } from '@/store/types'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { spaceBotOfWorkspace, spaceKeyOfBot, useBotLists, type BotLists } from './space-bots'
 import {
   chatSpaceKey,
   claimingSpaceId,
@@ -183,16 +182,18 @@ export function useSpaceScopedFolders<T extends readonly FolderWorkspace[]>(
   )
 }
 
-export type SpaceCatalogState = Pick<AppState, 'repos' | 'projectGroups'>
+export type SpaceCatalogState = Pick<AppState, 'repos' | 'projects' | 'projectGroups'>
 
-/** The Space listing a workspace; null for one no Space owns, such as a bot's home. */
+/** The Space listing a workspace; null for one no Space owns. A bot's are where the bot is. */
 export function spaceIdOfWorkspace(
-  { repos, projectGroups }: SpaceCatalogState,
+  { repos, projects, projectGroups }: SpaceCatalogState,
   workspace: Pick<Worktree, 'id' | 'repoId' | 'hostId' | 'botOwner'>,
-  layout: SpaceLayout
+  layout: SpaceLayout,
+  botLists?: BotLists
 ): string | null {
-  if (workspace.botOwner || findBotByWorkspace(readBots(), workspace.id, workspace.hostId)) {
-    return null
+  const bot = spaceBotOfWorkspace(workspace, botLists)
+  if (bot) {
+    return bot === 'missing' ? null : spaceIdOfKey(layout, spaceKeyOfBot({ repos, projects }, bot))
   }
   const groupId = projectGroupIdFromRepoId(workspace.repoId)
   const hostId = workspace.hostId ?? LOCAL_EXECUTION_HOST_ID
@@ -216,17 +217,19 @@ export function spaceIdOfWorkspace(
 export function useInActiveSpace(): ((workspace: Worktree) => boolean) | null {
   const spaces = useSpaces()
   const repos = useAppStoreKey('repos')
+  const projects = useAppStoreKey('projects')
   const projectGroups = useAppStoreKey('projectGroups')
-  return useMemo(
-    () =>
-      isScoped(spaces)
-        ? (workspace) => {
-            const spaceId = spaceIdOfWorkspace({ repos, projectGroups }, workspace, spaces.layout)
-            return spaceId === null || spaceId === spaces.active.id
-          }
-        : null,
-    [spaces, repos, projectGroups]
-  )
+  const botLists = useBotLists()
+  return useMemo(() => {
+    if (!isScoped(spaces)) {
+      return null
+    }
+    const catalog = { repos, projects, projectGroups }
+    return (workspace) => {
+      const spaceId = spaceIdOfWorkspace(catalog, workspace, spaces.layout, botLists)
+      return spaceId === null || spaceId === spaces.active.id
+    }
+  }, [spaces, repos, projects, projectGroups, botLists])
 }
 
 /** The store as the active Space's list reads it, for list builders that take the whole state. */

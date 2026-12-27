@@ -89,7 +89,7 @@ export function SidebarBotsSectionContent({
   const scoped = useBotWindowScopedLists(windowScoped, scopedClaims)
   // Bots and groups share one list and one order; the folded header shows bots only.
   const { windowClaims, allBots, bots, groups, savedEntries, allEntries, order } = scoped
-  const { primaryBotId, primaryHostId, offlineStripDown } = scoped
+  const { primaryBotId, primaryHostId, offlineStripDown, inOtherSpaces } = scoped
   const activeGroupId = activeRoomId ? findBotGroupRoom(groups, activeRoomId)?.group.id : null
   const deleteGroup = useBotGroupDelete()
   const [newMenuOpen, setNewMenuOpen] = useState(false)
@@ -102,7 +102,13 @@ export function SidebarBotsSectionContent({
   const creation = useSidebarBotCreation({ order, listRef, setNewMenuOpen })
   const hasEntries = savedEntries.length > 0
   const showSearch = !tabScoped && (windowScoped ? savedEntries.length >= 2 : hasEntries)
-  const search = useBotSidebarSearch({ listRef, savedEntries, onOpenBot, enabled: showSearch })
+  const search = useBotSidebarSearch({
+    listRef,
+    savedEntries,
+    allEntries,
+    onOpenBot,
+    enabled: showSearch
+  })
   const { open: searchOpen, endForReveal, focusRequest } = search
   const recoveryEnabled = sidebarOpen && !search.showingResults
   // The first-bot card (whose Skip turns bots off) waits until every host has answered this session
@@ -116,7 +122,9 @@ export function SidebarBotsSectionContent({
     botWorkspaceId,
     activeWorkspaceId,
     tabScoped,
-    foldersEnabled
+    foldersEnabled,
+    inOtherSpaces,
+    allEntries
   )
   const { entries, arranged, grouped, rows, facts, layout } = list
   const canReorder = !search.showingResults
@@ -153,10 +161,18 @@ export function SidebarBotsSectionContent({
     list.manual,
     list.showOrder,
     grouped
-      ? { layout, rows, order, visibleEntries: arranged, selectedEntries, clearSelection }
+      ? {
+          layout,
+          rows,
+          order,
+          visibleEntries: arranged,
+          selectedEntries,
+          clearSelection,
+          partial: inOtherSpaces !== null
+        }
       : undefined,
     { selectedEntries, clearSelection },
-    windowScoped || list.pinned ? allEntries : undefined,
+    windowScoped || inOtherSpaces || list.pinned ? allEntries : undefined,
     list.pinned?.listed
   )
   const draggingId = drag.state.draggingGroupId
@@ -200,6 +216,7 @@ export function SidebarBotsSectionContent({
       list={list}
       order={order}
       savedEntries={savedEntries}
+      inOtherSpaces={inOtherSpaces}
       selectionForEntry={selectionForEntry}
       endForReveal={endForReveal}
       onNewBotInFolder={creation.openNewInFolder}
@@ -240,7 +257,7 @@ export function SidebarBotsSectionContent({
             showSearch={showSearch}
             newMenuOpen={newMenuOpen}
             onNewMenuOpenChange={setNewMenuOpen}
-            canCreateGroup={bots.length >= 2}
+            canCreateGroup={(windowScoped ? bots : allBots).length >= 2}
             onNewBot={creation.openNew}
             onImport={creation.openImport}
             onNewGroup={() => setEditingGroup('new')}

@@ -53,6 +53,7 @@ export function BotFolderProvider({
   list: { sharedLayout: layout, layout: shown, manual, grouped, rows, pinned, canPin },
   order,
   savedEntries,
+  inOtherSpaces,
   selectionForEntry,
   listRef,
   endForReveal,
@@ -65,6 +66,7 @@ export function BotFolderProvider({
   /** The entries a write may place, also those in other windows, so it keeps their places. */
   order: readonly string[]
   savedEntries: readonly BotSidebarSelectionEntry[]
+  inOtherSpaces: ReadonlySet<string> | null
   selectionForEntry: (entry: BotSidebarSelectionEntry) => BotSidebarRowSelection
   listRef: RefObject<HTMLDivElement | null>
   onNewBotInFolder?: (folderId: string) => void
@@ -161,7 +163,9 @@ export function BotFolderProvider({
             pins,
             newBot: onNewBotInFolder,
             rootIds: manualRootIds ?? shownFolders.map((f) => `folder:${f.id}`),
-            manualOrder: manualRootIds || isSecondaryAppWindow() ? order : undefined,
+            inOtherSpaces,
+            manualOrder:
+              manualRootIds || inOtherSpaces || isSecondaryAppWindow() ? order : undefined,
             edit: (action: FolderAction) => {
               revision.current++
               setFolderAction(action)
@@ -189,6 +193,7 @@ export function BotFolderProvider({
       shownFolders,
       manualRootIds,
       order,
+      inOtherSpaces,
       finishFolderEdit,
       onNewBotInFolder,
       t

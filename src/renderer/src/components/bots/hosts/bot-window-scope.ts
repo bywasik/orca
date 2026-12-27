@@ -8,6 +8,7 @@ import {
   setVisibleWorktreeShortcutTargets,
   type VisibleWorktreeShortcutTarget
 } from '@/components/sidebar/worktree-list/listing/visible-worktrees'
+import { useSpaceBotFilter } from '@/components/sidebar/spaces/space-bots'
 import { useWorktreeActivityStatuses } from '@/components/sidebar/workspace-card/activity/use-worktree-activity-statuses'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -126,10 +127,13 @@ export function useBotWindowScopedLists(
     [scopedClaimsOverride, windowClaims, allBots]
   )
   const allGroups = useBotGroups(needGroups)
-  const scoped = useMemo(
-    () => (windowScoped ? scopeBotWindowItems(windowClaims, allBots, allGroups) : null),
-    [windowScoped, windowClaims, allBots, allGroups]
-  )
+  const inSpace = useSpaceBotFilter(!windowScoped)
+  const scoped = useMemo(() => {
+    if (windowScoped) {
+      return scopeBotWindowItems(windowClaims, allBots, allGroups)
+    }
+    return inSpace && { bots: allBots.filter(inSpace), groups: allGroups.filter(inSpace) }
+  }, [windowScoped, windowClaims, allBots, allGroups, inSpace])
   const bots = scoped ? scoped.bots : allBots
   const groups = scoped ? scoped.groups : allGroups
   const workspaces = useBotHomeWorkspaces(allBots, allGroups)
@@ -138,6 +142,10 @@ export function useBotWindowScopedLists(
     const here = scoped && new Set([...scoped.bots, ...scoped.groups].map(botSidebarEntryKey))
     return here ? allEntries.filter(({ id }) => here.has(id)) : allEntries
   }, [scoped, allEntries])
+  const inOtherSpaces = useMemo(() => {
+    const here = inSpace && new Set(savedEntries.map(({ id }) => id))
+    return here && new Set(allEntries.flatMap(({ id }) => (here.has(id) ? [] : [id])))
+  }, [inSpace, savedEntries, allEntries])
   const listsRead = useSyncExternalStore(subscribeToBotLists, readBotListsRead)
   const incomplete = !listsRead || allEntries.length < allBots.length + allGroups.length
   // Missing rows would come back above any others this wrote down, so then only the rows here are.
@@ -158,7 +166,9 @@ export function useBotWindowScopedLists(
     bots,
     groups,
     savedEntries,
-    /** Also the entries in other windows, in saved order. */
+    /** Entries only another Space lists; null while Spaces hide none. */
+    inOtherSpaces,
+    /** Also the entries in other windows and Spaces, in saved order. */
     allEntries,
     /** The entries a folder change may place. */
     order,

@@ -13,7 +13,7 @@ export function useDeleteSpace(): (space: Space) => Promise<void> {
       title: t('sidebar.spaces.deleteTitle', 'Delete {{name}}?', { name: spaceName(space, t) }),
       description: t(
         'sidebar.spaces.deleteDescription',
-        'Its projects and threads move to your first Space. Nothing is removed from disk.'
+        'Its projects, threads, and bots move to your first Space. Nothing is removed from disk.'
       ),
       confirmLabel: t('sidebar.spaces.delete', 'Delete Space'),
       confirmVariant: 'destructive'

@@ -34,7 +34,7 @@ function SpaceButton({
   const deleteSpace = useDeleteSpace()
   const name = spaceName(space, t)
   const label = waiting
-    ? t('sidebar.spaces.waiting', '{{name}}: an agent needs you', { name })
+    ? t('sidebar.spaces.waiting', '{{name}}: an agent or bot needs you', { name })
     : name
   return (
     <ContextMenu>
