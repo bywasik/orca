@@ -20,6 +20,7 @@ import {
   createThreadListRowsBuilder,
   type ThreadListRowsBuilder
 } from './unified-thread-rows'
+import { useSpaceScopedGroups } from '../../spaces/space-scope'
 import type { useListedThreads } from './use-listed-threads'
 import { useThreadListLanes } from './use-thread-list-lanes'
 
@@ -74,12 +75,13 @@ export function useThreadListRows(
     useShallow((creations) => selectPendingWorktreeCreationKeys(creations))
   )
   const pending = useMemo(() => toPendingCreationRefs(pendingKeys), [pendingKeys])
+  const spaceGroups = useSpaceScopedGroups(projectGroups, repos)
   const catalog = useMemo(
     () => ({
       repos,
       repoMap,
       projectGroups: filterProjectGroupsForVisibleHosts(
-        projectGroups,
+        spaceGroups,
         hostIds && new Set(hostIds),
         LOCAL_EXECUTION_HOST_ID
       ),
@@ -91,7 +93,7 @@ export function useThreadListRows(
     [
       repos,
       repoMap,
-      projectGroups,
+      spaceGroups,
       hostIds,
       projectGrouping,
       projectOrderBy,

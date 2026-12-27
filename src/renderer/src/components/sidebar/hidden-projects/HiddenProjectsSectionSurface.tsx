@@ -17,6 +17,9 @@ import { isRepoHidden } from '../../../../../shared/project/catalog/hidden-proje
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { getRepoDisplayLabelsByPath } from '../../../../../shared/repository/appearance/repo-display-labels'
+import { hasSpaces } from '../spaces/space-layout'
+import { useReposInSpace } from '../spaces/space-scope'
+import { readSpaces } from '../spaces/space-storage'
 import { hiddenProjectLabel } from './hidden-project-label'
 import { showHiddenProjectInSidebar } from './set-project-hidden'
 
@@ -32,14 +35,20 @@ function selectHiddenRepos(repos: readonly Repo[]): Repo[] {
     )
 }
 
+/** A swipe that pictures a Space without hidden projects unmounts this list for a moment. */
+let lastExpanded = false
+const wasExpanded = (): boolean => lastExpanded && hasSpaces(readSpaces().layout)
+
 const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSurface() {
   const t = useTranslate()
   const listId = useId()
   const repos = useUserManagedRepos()
-  const hiddenRepos = useMemo(() => selectHiddenRepos(repos), [repos])
+  const listedRepos = useReposInSpace(repos)
+  const hiddenRepos = useMemo(() => selectHiddenRepos(listedRepos), [listedRepos])
   // Label over every project, so a hidden project keeps its parent folder once its twin is visible too.
   const repoLabels = useMemo(() => getRepoDisplayLabelsByPath(repos), [repos])
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(wasExpanded)
+  const [restored, setRestored] = useState(wasExpanded)
   const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string>>(new Set())
   // Name hosts only when one is not this computer; a local-only list needs no host column.
   // Why: this selector reruns on every store write; skip it while the list is collapsed.
@@ -75,7 +84,11 @@ const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSu
         type="button"
         aria-expanded={expanded}
         aria-controls={expanded ? listId : undefined}
-        onClick={() => setExpanded((value) => !value)}
+        onClick={() => {
+          lastExpanded = !expanded
+          setExpanded(!expanded)
+          setRestored(false)
+        }}
         className="flex h-7 w-full min-w-0 justify-start"
       >
         <span className="min-w-0 truncate text-2xs font-normal leading-none">
@@ -95,7 +108,7 @@ const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSu
       <Collapse open={expanded}>
         <ul
           id={listId}
-          ref={revealFirstProject}
+          ref={restored ? undefined : revealFirstProject}
           className="flex flex-col pb-1"
           aria-label={t('sidebar.hiddenProjects.listLabel', 'Hidden projects')}
         >

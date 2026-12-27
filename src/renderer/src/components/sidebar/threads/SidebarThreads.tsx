@@ -9,6 +9,7 @@ import { THREAD_HOME_GROUP_PREFIX } from '../../../../../shared/folder-workspace
 import { BOTS_GROUP_KEY } from '../../../../../shared/sidebar-list/sections/group-keys'
 import { useAllAgentPaneThreads } from '../../activity/threads/use-agent-pane-threads'
 import { SidebarSectionSplit } from '../SidebarBotsSplit'
+import { useSpaceThreads } from '../spaces/use-space-threads'
 import { SidebarSectionHeader } from '../SidebarSectionHeader'
 import { sidebarThreads, workerThread } from './sidebar-threads'
 import { NewThreadButton, ThreadDestinationPicker } from './ThreadDestinationPicker'
@@ -64,7 +65,7 @@ export default function SidebarThreads({
     [allThreads, orchestration]
   )
   const history = useThreadHistory(live, storeData, isBotWorkspace, workers)
-  const { threads, doneThreads } = history
+  const { threads, doneThreads, closed } = useSpaceThreads(history)
   const { listRef, restoreFocusAfterMove } = useThreadMoveFocus(threads, doneThreads)
   const toggleFold = useCallback(() => appStoreActions.toggleCollapsedGroup(FOLD_KEY), [])
   const { busy, launch, open, cancelReopen } = useThreadOpening({
@@ -131,7 +132,7 @@ export default function SidebarThreads({
       {!folded && history.ready && (
         <ThreadList
           listRef={listRef}
-          closed={history.closed}
+          closed={closed}
           threads={threads}
           doneThreads={doneThreads}
           selectedKey={selectedKey}

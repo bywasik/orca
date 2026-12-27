@@ -1,0 +1,125 @@
+import { useEffect, useRef } from 'react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { openKeyboardContextMenu } from '@/components/right-sidebar/activity-bar/activity-bar-buttons'
+import { Button } from '@/components/ui/button'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger
+} from '@/components/ui/context-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useIsolatedStatusAnnouncement } from '@/hooks/use-status-announcement'
+import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import { DEFAULT_SPACE_ID, hasSpaces, type Space } from './space-layout'
+import { openSpaceDialog } from './space-dialog-state'
+import { spaceName } from './space-name'
+import { useSpaces, type SpaceSnapshot } from './space-storage'
+import { slideToSpace, useHeadingSpaceId } from './space-slide'
+import { SpaceGlyph } from './SpaceGlyph'
+import { useDeleteSpace } from './use-delete-space'
+import { useWaitingSpaces } from './use-waiting-spaces'
+
+function SpaceButton({
+  space,
+  active,
+  waiting
+}: {
+  space: Space
+  active: boolean
+  waiting: boolean
+}): React.JSX.Element {
+  const t = useTranslate()
+  const deleteSpace = useDeleteSpace()
+  const name = spaceName(space, t)
+  const label = waiting
+    ? t('sidebar.spaces.waiting', '{{name}}: an agent needs you', { name })
+    : name
+  return (
+    <ContextMenu>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <ContextMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost-muted"
+              size="icon-xs"
+              aria-label={label}
+              aria-current={active ? 'true' : undefined}
+              className="relative"
+              onClick={() => slideToSpace(space.id)}
+              onKeyDown={openKeyboardContextMenu}
+            >
+              <SpaceGlyph
+                emoji={space.emoji}
+                className={cn(active ? 'text-foreground' : space.emoji && 'opacity-55 grayscale')}
+              />
+              {waiting ? (
+                <span
+                  aria-hidden
+                  className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-agent-question"
+                />
+              ) : null}
+            </Button>
+          </ContextMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={4}>
+          {label}
+        </TooltipContent>
+      </Tooltip>
+      <ContextMenuContent>
+        <ContextMenuItem onSelect={() => openSpaceDialog({ kind: 'edit', space })}>
+          <Pencil />
+          {t('sidebar.spaces.edit', 'Edit Space')}
+        </ContextMenuItem>
+        <ContextMenuItem onSelect={() => openSpaceDialog({ kind: 'new', keys: [] })}>
+          <Plus />
+          {t('sidebar.spaces.newEllipsis', 'New Space…')}
+        </ContextMenuItem>
+        {space.id === DEFAULT_SPACE_ID ? null : (
+          <ContextMenuItem variant="destructive" onSelect={() => void deleteSpace(space)}>
+            <Trash2 />
+            {t('sidebar.spaces.delete', 'Delete Space')}
+          </ContextMenuItem>
+        )}
+      </ContextMenuContent>
+    </ContextMenu>
+  )
+}
+
+function SpaceBar({ layout, active, peeking }: SpaceSnapshot): React.JSX.Element {
+  const t = useTranslate()
+  const waiting = useWaitingSpaces(layout)
+  const currentId = useHeadingSpaceId() ?? active.id
+  const { announce, statusRegion } = useIsolatedStatusAnnouncement()
+  const activeName = spaceName(active, t)
+  const announced = useRef(activeName)
+  useEffect(() => {
+    if (!peeking && announced.current !== activeName) {
+      announced.current = activeName
+      announce(activeName)
+    }
+  }, [activeName, announce, peeking])
+  return (
+    <nav
+      aria-label={t('sidebar.spaces.label', 'Spaces')}
+      className="flex flex-wrap items-center justify-center gap-1 px-2 py-1"
+    >
+      {layout.spaces.map((space) => (
+        <SpaceButton
+          key={space.id}
+          space={space}
+          active={space.id === currentId}
+          waiting={space.id !== currentId && waiting.has(space.id)}
+        />
+      ))}
+      {statusRegion}
+    </nav>
+  )
+}
+
+export function SpaceSwitcher(): React.JSX.Element | null {
+  const spaces = useSpaces()
+  return hasSpaces(spaces.layout) ? <SpaceBar {...spaces} /> : null
+}

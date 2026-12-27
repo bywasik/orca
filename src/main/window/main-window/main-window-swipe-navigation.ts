@@ -7,10 +7,13 @@ import {
   trackAppHistorySwipeAvailability,
   trackHistorySwipe
 } from '../../browser/guest-lifecycle/input/history-swipe-tracking'
+import { SPACE_SWIPE_ATTR, type SpaceSwipeUpdate } from '#shared/history-swipe/space-swipe'
 
-// Returns the hovered local guest's id, 'skip' over a remote frame or an unattached guest, else null.
+// Returns the hovered local guest's id, 'spaces' over the sidebar's Spaces, 'skip' over a remote frame or an
+// unattached guest, else null.
 const HOVERED_PAGE_PROBE = `(() => {
   if (document.querySelector('[data-testid="remote-browser-frame"]:hover')) return 'skip'
+  if (document.querySelector('[${SPACE_SWIPE_ATTR}]:hover')) return 'spaces'
   const page = document.querySelector('webview:hover')
   if (!page) return null
   try { return page.getWebContentsId() } catch { return 'skip' }
@@ -25,11 +28,17 @@ export function installMainWindowSwipeNavigation(mainWindow: BrowserWindow): voi
     return
   }
   const host = mainWindow.webContents
+  const sendSpaceSwipe = (update: SpaceSwipeUpdate): void => {
+    if (!host.isDestroyed()) {
+      host.send('ui:spaceSwipe', update)
+    }
+  }
   const cleanupAvailability = trackAppHistorySwipeAvailability(host)
   const cleanupSwipe = trackHistorySwipe({
     contents: host,
     isSuppressed: () => false,
     canNavigate: (direction) => canAppHistorySwipe(host, direction),
+    onSpaceSwipe: sendSpaceSwipe,
     onUpdate: (update) => routeHistorySwipe(host, update)
   })
   mainWindow.once('closed', () => {
@@ -47,6 +56,10 @@ export function installMainWindowSwipeNavigation(mainWindow: BrowserWindow): voi
     const direction = swipe === 'left' ? 'back' : 'forward'
     host.executeJavaScript(HOVERED_PAGE_PROBE).then(
       (hovered: unknown) => {
+        if (hovered === 'spaces') {
+          sendSpaceSwipe({ kind: 'step', step: direction === 'back' ? -1 : 1 })
+          return
+        }
         if (hovered === null) {
           sendHistoryNavigation(host, direction)
           return

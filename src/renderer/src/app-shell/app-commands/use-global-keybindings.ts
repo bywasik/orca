@@ -19,7 +19,10 @@ import {
   getUnavailableKeybindingActionIds,
   maskUnavailableKeybindingOverrides
 } from '../../../../shared/keybindings/keybinding-feature-gates'
-import { keybindingMatchesAction } from '../../../../shared/keybindings/matching'
+import {
+  keybindingMatchesAction,
+  matchKeybindingDigitIndex
+} from '../../../../shared/keybindings/matching'
 import type {
   KeybindingActionId,
   KeybindingContext,
@@ -50,6 +53,7 @@ import type { FloatingWorkspacePanelState } from '@/components/floating-terminal
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { selectFloatingWorkspaceShortcutsActive } from '@/store/slices/keybindings/floating-workspace-shortcuts-selector'
 import { isAgentTerminalPreviewTarget } from '@/components/dashboard/terminal-preview/agent-terminal-preview-target'
+import { canChangeSpace, showSpaceAt } from '@/components/sidebar/spaces/space-switching'
 import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 
 /** Register window listeners once; each key event reads the latest committed shortcut state through a ref. */
@@ -242,6 +246,23 @@ export function useGlobalKeybindings(args: {
           actionId,
           floatingWorkspaceShortcutsActive
         )
+      const spaceIndex = matchKeybindingDigitIndex(
+        'sidebar.spaces.selectByIndex',
+        input,
+        shortcutPlatform,
+        keybindings,
+        matchOptions
+      )
+      if (
+        spaceIndex !== null &&
+        !targetYields('sidebar.spaces.selectByIndex') &&
+        canChangeSpace()
+      ) {
+        input.preventDefault()
+        notifyCapture('sidebar.spaces.selectByIndex')
+        showSpaceAt(spaceIndex)
+        return
+      }
       const matchAppShortcut = (actionId: KeybindingActionId): boolean =>
         matchShortcut(actionId) && !targetYields(actionId)
 

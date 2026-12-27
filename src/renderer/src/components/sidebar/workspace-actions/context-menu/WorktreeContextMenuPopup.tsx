@@ -26,6 +26,7 @@ import {
   WslMoveFolderWorkspaceMenuItem,
   WslMoveProjectMenuItem
 } from '@/components/wsl-move/WslMoveProjectMenuItem'
+import { MoveProjectToSpaceMenu } from '../../spaces/MoveToSpaceMenu'
 import { WorktreeContextMenuDeleteItems } from './WorktreeContextMenuDeleteItems'
 import {
   WorktreeCopySubMenu,
@@ -259,6 +260,12 @@ export function WorktreeContextMenuPopup({
                   <WorktreeCopySubMenu model={model} />
                   <WorktreeLineageSubMenu model={model} />
                   <WorktreeProjectGroupSubMenu model={model} />
+                  {model.repo ? (
+                    <MoveProjectToSpaceMenu
+                      repos={[model.repo]}
+                      label={t('sidebar.spaces.moveProjectTo', 'Move Project to Space')}
+                    />
+                  ) : null}
                   {folderWorkspaceId ? (
                     <WslMoveFolderWorkspaceMenuItem folderWorkspaceId={folderWorkspaceId} />
                   ) : repo ? (

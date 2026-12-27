@@ -1,0 +1,360 @@
+import { getProjectGroupHeaderKey } from '#shared/sidebar-list/sections/group-keys'
+import {
+  getRepoExecutionHostId,
+  LOCAL_EXECUTION_HOST_ID,
+  normalizeExecutionHostId,
+  type ExecutionHostId
+} from '#shared/execution-host/execution-host'
+import { THREAD_HOME_GROUP_PREFIX } from '#shared/folder-workspaces/thread-home'
+import {
+  getFolderWorkspaceExecutionHostIdForRows,
+  getProjectGroupExecutionHostIdForRows
+} from '#shared/sidebar-list/hosts/host-filtering'
+import { isPaneSleepRecord } from '#shared/agent-session/lifecycle/agent-session-resume'
+import { getRepoHostIdentity } from '#shared/repository/repo-host-identity'
+import type { Repo } from '#shared/repository/repo-types'
+import { isWorktreeRetiredByRemoval } from '#shared/worktree/removal/removal-visibility'
+import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
+import { isAutomaticWorkspaceOpen } from '@/lib/workspace/activation/automatic-workspace-open'
+import {
+  isMainWindow,
+  isWorkspaceOwnedByThisWindow
+} from '@/lib/workspace/ownership/window-ownership-client'
+import { selectIsSleepingWorktree } from '@/lib/workspace/sleep/use-worktree-sleep-state'
+import { hasWorktreeSleepIntent } from '@/lib/workspace/sleep/worktree-sleep-intent'
+import { useAppStore } from '@/store'
+import type { AppState } from '@/store/types'
+import { sleepingAgentRecordIndex } from '@/store/terminals/sleep/sleeping-agent-record-index'
+import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
+import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
+import { getPublishedVisibleWorktreeShortcutTargets } from '../worktree-list/listing/visible-worktrees'
+import {
+  chatSpaceKey,
+  claimingSpaceId,
+  groupSpaceKey,
+  hasSpaces,
+  moveKeysToSpace,
+  neighborSpace,
+  projectSpaceKey,
+  spaceIdOfKey,
+  type SpaceLayout
+} from './space-layout'
+import { spaceIdOfListedGroup, spaceIdOfWorkspace } from './space-scope'
+import { readSpaces, saveSpaces, setActiveSpaceId, type SpaceSnapshot } from './space-storage'
+
+const LAST_PLACES_KEY = 'orca.sidebarSpaces.lastPlaces.v1'
+/** A row this young was just added here; older ones arrive when a host reconnects. */
+const JUST_ADDED_MS = 60_000
+
+type Place = { worktreeId: string; hostId: ExecutionHostId | null }
+
+function readPlaces(): Record<string, Place> {
+  const places: Record<string, Place> = {}
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(LAST_PLACES_KEY) ?? '{}')
+    for (const [spaceId, place] of Object.entries(saved ?? {})) {
+      if (typeof place?.worktreeId === 'string') {
+        places[spaceId] = {
+          worktreeId: place.worktreeId,
+          hostId: normalizeExecutionHostId(place.hostId)
+        }
+      }
+    }
+  } catch {
+    // Losing the last places only means a Space opens empty.
+  }
+  return places
+}
+
+function rememberPlace(spaceId: string, place: Place): void {
+  try {
+    localStorage.setItem(LAST_PLACES_KEY, JSON.stringify({ ...readPlaces(), [spaceId]: place }))
+  } catch {
+    // Losing the last places only means a Space opens empty.
+  }
+}
+
+function spaceIdOfPlace(state: AppState, { worktreeId, hostId }: Place): string | null {
+  const workspace = state.getKnownWorktreeById(worktreeId, hostId ?? undefined)
+  return !workspace || workspace.isArchived || isWorktreeRetiredByRemoval(workspace)
+    ? null
+    : spaceIdOfWorkspace(state, workspace, readSpaces().layout)
+}
+
+const activePlace = (state: AppState): Place | null =>
+  state.activeWorktreeId
+    ? { worktreeId: state.activeWorktreeId, hostId: state.activeWorkspaceExecutionHostId }
+    : null
+
+type SpaceChange = {
+  /** Opens the Space's last workspace without waking anything asleep there. */
+  openPlace: () => void
+  /** Lists the Space; false when something newer has replaced this change. */
+  showList: () => boolean
+}
+
+/** Where a slide is heading, until its list shows or something newer replaces it. */
+let underway: { spaceId: string; onReplaced?: () => void } | null = null
+let openingPlace = false
+
+function replaceUnderway(change: typeof underway): void {
+  const replaced = underway
+  underway = change
+  replaced?.onReplaced?.()
+}
+
+/** Changes Space in two halves, so a swipe can open the workspace while the list still slides. */
+export function startSpaceChange(spaceId: string, onReplaced?: () => void): SpaceChange {
+  const state = useAppStore.getState()
+  const from = activePlace(state)
+  const fromSpaceId = from && spaceIdOfPlace(state, from)
+  if (from && fromSpaceId) {
+    rememberPlace(fromSpaceId, from)
+  }
+  let opened = false
+  const openPlace = (): void => {
+    if (opened) {
+      return
+    }
+    opened = true
+    if (!from || (fromSpaceId !== null && fromSpaceId !== spaceId)) {
+      openingPlace = true
+      try {
+        openLastPlace(spaceId)
+      } finally {
+        openingPlace = false
+      }
+    }
+  }
+  const change = { spaceId, onReplaced }
+  replaceUnderway(change)
+  return {
+    openPlace: () => {
+      if (underway === change) {
+        openPlace()
+      }
+    },
+    showList: () => {
+      if (underway !== change) {
+        return false
+      }
+      underway = null
+      if (setActiveSpaceId(spaceId)) {
+        openPlace()
+      }
+      return true
+    }
+  }
+}
+
+/** Softens the jump to another workspace; it starts part way so the pane never blinks empty. */
+function fadeInWorkspace(): void {
+  if (!readPrefersReducedMotion()) {
+    document
+      .querySelector('[data-app-page-column]')
+      ?.parentElement?.animate({ opacity: [0.35, 1] }, { duration: 120, easing: 'ease-out' })
+  }
+}
+
+/** Put to sleep on purpose; one that merely stopped with the app resumes as usual. */
+function wasPutToSleep(state: AppState, worktreeId: string): boolean {
+  return (
+    selectIsSleepingWorktree(state, worktreeId) &&
+    (hasWorktreeSleepIntent(worktreeId) ||
+      sleepingAgentRecordIndex
+        .entries(state.sleepingAgentSessionsByPaneKey, worktreeId)
+        .some(([, record]) => isPaneSleepRecord(record)))
+  )
+}
+
+function openLastPlace(spaceId: string): void {
+  const state = useAppStore.getState()
+  const to = readPlaces()[spaceId]
+  if (
+    to &&
+    spaceIdOfPlace(state, to) === spaceId &&
+    isWorkspaceOwnedByThisWindow(to.worktreeId, to.hostId) &&
+    // Opening a workspace wakes its agents, and changing Space is no request for that.
+    !wasPutToSleep(state, to.worktreeId)
+  ) {
+    const opened = state.setActiveWorktree(to.worktreeId, to.hostId ?? undefined, {
+      skipActivationSpawn: true
+    })
+    if (opened) {
+      state.recordWorktreeVisit(to.worktreeId)
+      fadeInWorkspace()
+    }
+    return
+  }
+  // With nothing open on either side the page stays as it is; a fade would only flicker.
+  if (state.activeWorktreeId !== null || state.activePendingCreationId !== null) {
+    state.setActiveWorktree(null)
+    fadeInWorkspace()
+  }
+  // The setup card and new worktrees would still follow a project this Space does not list.
+  if (state.activeRepoId !== null) {
+    state.setActiveRepo(null)
+  }
+}
+
+const headedSpaceId = (): string => underway?.spaceId ?? readSpaces().active.id
+
+export function showSpace(spaceId: string): void {
+  if (
+    spaceId !== headedSpaceId() &&
+    readSpaces().layout.spaces.some((space) => space.id === spaceId)
+  ) {
+    startSpaceChange(spaceId).showList()
+  }
+}
+
+export function showNeighborSpace(step: 1 | -1): void {
+  const next = neighborSpace(readSpaces().layout, headedSpaceId(), step)
+  if (next) {
+    showSpace(next.id)
+  }
+}
+
+/** Search can name a project or group the Space on screen does not list. */
+export function showSpaceOfHeader(rowKey: string, repo?: Repo): void {
+  const { layout } = readSpaces()
+  if (!canChangeSpace()) {
+    return
+  }
+  if (repo) {
+    showSpace(spaceIdOfKey(layout, projectSpaceKey(repo)))
+    return
+  }
+  const { projectGroups } = useAppStore.getState()
+  const group = projectGroups.find(({ id }) => getProjectGroupHeaderKey(id) === rowKey)
+  if (group) {
+    showSpace(spaceIdOfListedGroup(layout, projectGroups, group))
+  }
+}
+
+/** Spaces are the main window's; a project window lists only its own project. */
+export const canChangeSpace = (): boolean => isMainWindow() && hasSpaces(readSpaces().layout)
+
+export function showSpaceAt(index: number): void {
+  const space = readSpaces().layout.spaces[index]
+  if (space) {
+    showSpace(space.id)
+  }
+}
+
+/** A second clone on one computer is listed as its own project, so only other hosts count. */
+function spaceIdOfOtherCopies(state: AppState, repo: Repo, layout: SpaceLayout): string | null {
+  const project = state.projects.find(({ sourceRepoIds }) => sourceRepoIds.includes(repo.id))
+  const copies = state.repos.filter(
+    (candidate) =>
+      project?.sourceRepoIds.includes(candidate.id) &&
+      getRepoHostIdentity(candidate) !== getRepoHostIdentity(repo)
+  )
+  const hostId = getRepoExecutionHostId(repo)
+  return copies.length === 0 || copies.some((copy) => getRepoExecutionHostId(copy) === hostId)
+    ? null
+    : spaceIdOfKey(layout, projectSpaceKey(copies[0]))
+}
+
+type AddedKey = { key: string; spaceId: string }
+
+/** What was just created joins the Space on screen, or it would vanish as soon as it was added. */
+function keysJustAdded(
+  state: AppState,
+  previous: AppState,
+  { layout, active }: SpaceSnapshot
+): AddedKey[] {
+  // A reload lists every project anew, so only what came after it counts.
+  const since = Math.max(Date.now() - JUST_ADDED_MS, performance.timeOrigin)
+  const added: AddedKey[] = []
+  if (state.repos !== previous.repos) {
+    const known = new Set(previous.repos.map(getRepoHostIdentity))
+    for (const repo of state.repos) {
+      if (repo.addedAt >= since && !known.has(getRepoHostIdentity(repo))) {
+        added.push({
+          key: projectSpaceKey(repo),
+          spaceId: spaceIdOfOtherCopies(state, repo, layout) ?? active.id
+        })
+      }
+    }
+  }
+  if (state.projectGroups !== previous.projectGroups) {
+    const known = new Set(previous.projectGroups.map((group) => group.id))
+    for (const group of state.projectGroups) {
+      if (group.createdAt >= since && !known.has(group.id)) {
+        const hostId = getProjectGroupExecutionHostIdForRows(group, LOCAL_EXECUTION_HOST_ID)
+        added.push({ key: groupSpaceKey(hostId, group.id), spaceId: active.id })
+      }
+    }
+  }
+  if (selectFolderWorkspaces(state) !== selectFolderWorkspaces(previous)) {
+    const known = new Set(selectFolderWorkspaces(previous).map((workspace) => workspace.id))
+    for (const workspace of selectFolderWorkspaces(state)) {
+      if (
+        workspace.createdAt >= since &&
+        workspace.projectGroupId.startsWith(THREAD_HOME_GROUP_PREFIX) &&
+        !known.has(workspace.id)
+      ) {
+        const hostId = getFolderWorkspaceExecutionHostIdForRows({
+          folderWorkspace: workspace,
+          projectGroup: state.projectGroups.find((group) => group.id === workspace.projectGroupId),
+          defaultHostId: LOCAL_EXECUTION_HOST_ID
+        })
+        added.push({ key: chatSpaceKey(hostId, workspace.id), spaceId: active.id })
+      }
+    }
+  }
+  return added.filter(({ key }) => claimingSpaceId(layout, key) === undefined)
+}
+
+/** A row on the list can belong to a parent in this Space, so opening it needs no other one. */
+const isListed = ({ worktreeId, hostId }: Place): boolean =>
+  getPublishedVisibleWorktreeShortcutTargets()?.some(
+    (row) => row.id === worktreeId && (!row.executionHostId || row.executionHostId === hostId)
+  ) ?? false
+
+const FOLLOWED_KEYS = [
+  'activeWorktreeId',
+  'activeWorkspaceExecutionHostId',
+  'repos',
+  'projectGroups',
+  'folderWorkspaces'
+] as const
+
+/** Keeps the sidebar on the Space of whatever the user opens, from search, a notification or Back. */
+export function followWorkspaceSpaces(): () => void {
+  let previous = useAppStore.getState()
+  return subscribeAppStoreKeys(FOLLOWED_KEYS, () => {
+    const state = useAppStore.getState()
+    const before = previous
+    previous = state
+    const spaces = readSpaces()
+    if (!hasSpaces(spaces.layout)) {
+      return
+    }
+    const added = keysJustAdded(state, before, spaces)
+    if (added.length > 0) {
+      saveSpaces((layout) =>
+        added.reduce((next, { key, spaceId }) => moveKeysToSpace(next, [key], spaceId), layout)
+      )
+    }
+    const place = activePlace(state)
+    if (
+      !place ||
+      (state.activeWorktreeId === before.activeWorktreeId &&
+        state.activeWorkspaceExecutionHostId === before.activeWorkspaceExecutionHostId)
+    ) {
+      return
+    }
+    const spaceId = spaceIdOfPlace(state, place)
+    if (spaceId) {
+      rememberPlace(spaceId, place)
+      if (!openingPlace && !isAutomaticWorkspaceOpen()) {
+        replaceUnderway(null)
+        if (!isListed(place)) {
+          setActiveSpaceId(spaceId)
+        }
+      }
+    }
+  })
+}

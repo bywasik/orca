@@ -48,6 +48,8 @@ import { selectPendingWorktreeCreationKeys as creationKeys } from './pending-wor
 import { useEffectiveCollapsedGroups } from './use-collapsed-groups'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useMainVisibleRepos } from './use-main-visible-repos'
+import { useSpaceScopedFolders } from '../../spaces/space-scope'
+import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useOrderHeldWhileEngaged, useProjectRecencyHeldWhileEngaged } from './use-order-hold'
 import { useReusedArrayIdentity } from '@/lib/list-interaction/use-reused-array-identity'
 import {
@@ -143,7 +145,13 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
     [liveIndex, groupBy, sortBy, workspaceStatuses]
   )
   const doneLaneOrder = useOrderHeldWhileEngaged(rankedDone, sortBy)
-  const index = useProjectRecencyHeldWhileEngaged(liveIndex, args.projectOrderBy)
+  const heldIndex = useProjectRecencyHeldWhileEngaged(liveIndex, args.projectOrderBy)
+  const allFolders = selectFolderWorkspaces(heldIndex)
+  const folderWorkspaces = useSpaceScopedFolders(allFolders)
+  const index = useMemo(
+    () => (folderWorkspaces === allFolders ? heldIndex : { ...heldIndex, folderWorkspaces }),
+    [heldIndex, allFolders, folderWorkspaces]
+  )
 
   const ownershipIndex = useWindowOwnershipIndex()
   const thisWindowKey = currentWindowKey()

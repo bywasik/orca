@@ -39,6 +39,10 @@ import { UnkeptTerminalsBanner } from '../maintenance/terminal-daemon/UnkeptTerm
 import { WslSidebarAskSlot } from '../wsl-move/WslSidebarAskSlot'
 import { SidebarBotsSplit, SidebarProjectsListSlot } from './SidebarBotsSplit'
 import { SidebarContentViewport } from './SidebarContentViewport'
+import { SpaceDialogHost } from './spaces/SpaceDialog'
+import { SpaceSwipeSurface } from './spaces/SpaceSwipeSurface'
+import { SpaceSwitcher } from './spaces/SpaceSwitcher'
+import { useSidebarSpaces } from './spaces/use-sidebar-spaces'
 import { SidebarSectionDragArea } from './SidebarSectionDragOverlay'
 import { useSidebarSectionLayout } from './use-sidebar-section-layout'
 import { useWorktreeRefreshOnRepoCountChange } from './use-worktree-refresh-on-repo-count-change'
@@ -126,6 +130,7 @@ function Sidebar({
     }
   }, [agentDashboardDrawerOpen, setAgentDashboardDrawerOpen, showAgentDashboard])
 
+  const spaceSwipeProps = useSidebarSpaces(!setScoped, !showingAgents)
   const { containerRef, onResizeStart } = useWorkspaceSidebarResize(sidebarOpen)
 
   const drawerCoversSeam =
@@ -283,6 +288,7 @@ function Sidebar({
           inert={hiddenByRailPage || undefined}
           aria-hidden={hiddenByRailPage || undefined}
           {...(setScoped ? {} : dropHandlers)}
+          {...spaceSwipeProps}
         >
           {/* Keep one history owner across sidebar toggles, including clients without IndexedDB. */}
           {(rowsMounted || sections.threads.enabled) && (
@@ -337,6 +343,7 @@ function Sidebar({
                           }
                         />
                       )}
+                      {rowsMounted && !showingAgents ? <SpaceSwipeSurface /> : null}
                       {sections.order.map((section) =>
                         rowsMounted || section === 'threads' ? sectionContent[section] : null
                       )}
@@ -350,6 +357,7 @@ function Sidebar({
                 <div className="relative mt-auto shrink-0">
                   <LazySetupScriptPromptCard />
                   <SidebarUpdatePillGate />
+                  <SpaceSwitcher />
 
                   <SidebarToolbar
                     workspaceBoardAvailable={workspaceBoardAvailable}
@@ -373,6 +381,7 @@ function Sidebar({
         )}
       </div>
 
+      {!setScoped ? <SpaceDialogHost /> : null}
       {!setScoped ? (
         <WorkspaceKanbanDrawer
           leftSidebarStyle={leftSidebarStyle}

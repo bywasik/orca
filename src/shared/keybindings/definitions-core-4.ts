@@ -49,6 +49,40 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     }
   },
   {
+    id: 'sidebar.spaces.next',
+    title: 'Next Space',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'sidebar', 'spaces', 'next', 'switch'],
+    defaultBindings: platformBindings([])
+  },
+  {
+    id: 'sidebar.spaces.previous',
+    title: 'Previous Space',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'sidebar', 'spaces', 'previous', 'switch'],
+    defaultBindings: platformBindings([])
+  },
+  {
+    id: 'sidebar.spaces.selectByIndex',
+    title: 'Select Space 1–9',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: [
+      'shortcut',
+      'sidebar',
+      'spaces',
+      'select',
+      'switch',
+      'number',
+      'digit',
+      '1-9',
+      'index'
+    ],
+    defaultBindings: platformBindings([])
+  },
+  {
     id: 'chat.find',
     title: 'Find in chat',
     group: 'Chat',

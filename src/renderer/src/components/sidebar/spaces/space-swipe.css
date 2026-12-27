@@ -1,0 +1,12 @@
+/* Own layers let the compositor slide the rows without painting them again. */
+[data-space-swiping] {
+  overflow: hidden;
+}
+
+[data-space-swiping] > :not([data-space-swipe-fixed]) {
+  will-change: transform;
+}
+
+[data-space-swipe-preview] {
+  contain: strict;
+}

@@ -35,6 +35,7 @@ export function useListMultiSelection<T>({
   getScope,
   getRetainedItem,
   canSelectKey,
+  keepUnlisted = false,
   additiveRange = false
 }: {
   items: readonly T[]
@@ -45,6 +46,8 @@ export function useListMultiSelection<T>({
   getRetainedItem?: (key: string) => T | undefined
   /** Prunes temporarily unavailable keys without rebuilding the ordered list. */
   canSelectKey?: (key: string) => boolean
+  /** Set while the list briefly renders other rows and will come back. */
+  keepUnlisted?: boolean
   additiveRange?: boolean
 }): ListMultiSelection<T> {
   // Reuse equal ordered-ID arrays so gesture callbacks stay stable and row memoization survives epoch bumps.
@@ -66,7 +69,7 @@ export function useListMultiSelection<T>({
   const [selectionAnchorKey, setSelectionAnchorKey] = useState<string | null>(null)
 
   // Why: filters/grouping can hide selected rows; prune during render so nothing sees stale ids for unrendered items.
-  if (selectedKeys.size > 0 || selectionAnchorKey !== null) {
+  if (!keepUnlisted && (selectedKeys.size > 0 || selectionAnchorKey !== null)) {
     const prunedSelection = pruneSelection(
       selectedKeys,
       selectionAnchorKey,

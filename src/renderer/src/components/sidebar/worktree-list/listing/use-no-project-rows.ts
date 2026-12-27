@@ -22,6 +22,7 @@ import {
   EMPTY_PAIRED_DEVICE_IDS_BY_ENVIRONMENT,
   getPairedDeviceIdsByEnvironment
 } from '#shared/workspace-view/workspace-creator-visibility'
+import { useReposHiddenOutsideSpace, useSpaceScopedFolders } from '../../spaces/space-scope'
 import type { useMarkedSidebarRows } from './use-marked-sidebar-rows'
 import {
   mergeNoProjectRows,
@@ -67,6 +68,7 @@ export function useListedThreadHomes(
   enabled = true,
   options?: ListedThreadHomesOptions
 ): readonly FolderWorkspace[] {
+  const repos = useReposHiddenOutsideSpace(useAppStoreKey('repos'))
   const selectHomes = useCallback(
     (
       state: Pick<
@@ -79,25 +81,24 @@ export function useListedThreadHomes(
         | 'unifiedTabsByWorktree'
         | 'activeWorkspaceKey'
       >
-    ) => selectListedThreadHomes(state, options),
-    [options]
+    ) => selectListedThreadHomes({ ...state, repos }, options),
+    [options, repos]
   )
-  return useNamedFolders(
-    useAppStoreFieldsWhen(
-      enabled,
-      [
-        'repos',
-        'filterRepoIds',
-        'visibleWorkspaceHostIds',
-        'workspaceHostScope',
-        'folderWorkspaces',
-        'unifiedTabsByWorktree',
-        'activeWorkspaceKey'
-      ],
-      useShallow(selectHomes),
-      NONE
-    )
+  const homes = useAppStoreFieldsWhen(
+    enabled,
+    [
+      'repos',
+      'filterRepoIds',
+      'visibleWorkspaceHostIds',
+      'workspaceHostScope',
+      'folderWorkspaces',
+      'unifiedTabsByWorktree',
+      'activeWorkspaceKey'
+    ],
+    useShallow(selectHomes),
+    NONE
   )
+  return useNamedFolders(useSpaceScopedFolders(homes))
 }
 
 /** Ends the card list with "No project" while such a thread exists. */

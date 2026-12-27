@@ -11,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { SidebarSectionsSubmenu } from '../../SidebarSectionMenus'
 import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { SpaceMenuItems } from '../../spaces/MoveToSpaceMenu'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 
 /** A one-off note anchored to the options button; opening the menu dismisses it. */
@@ -101,6 +102,7 @@ export function SidebarOptionsPopover({
           >
             {children}
             <SidebarSectionsSubmenu quietIcons={unified} />
+            <SpaceMenuItems />
           </DropdownMenuContent>
         ) : null}
       </DropdownMenu>

@@ -154,6 +154,7 @@ const SidebarNav = React.memo(function SidebarNav({
     <div
       className="flex flex-col gap-0.5 px-2 pt-2 pb-1"
       data-contextual-tour-target="sidebar-navigation"
+      data-space-swipe-fixed=""
     >
       <div className="flex min-w-0 items-center gap-1">
         <button

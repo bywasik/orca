@@ -4,6 +4,7 @@ import {
   HISTORY_SWIPE_WHEEL_CHANNEL,
   type HistorySwipeWheel
 } from '#shared/history-swipe/history-swipe-gesture'
+import { SPACE_SWIPE_ATTR } from '#shared/history-swipe/space-swipe'
 
 type HistorySwipeIpc = {
   on: (channel: string, listener: (payload: unknown) => void) => void
@@ -138,6 +139,9 @@ function isHistorySwipeIgnored(path: EventTarget[]): boolean {
   }
   return false
 }
+
+const isOverSpaces = (path: EventTarget[]): boolean =>
+  path.some((target) => target instanceof Element && target.hasAttribute(SPACE_SWIPE_ATTR))
 
 export function ownsHorizontalScroll(path: EventTarget[], deltaX: number): boolean {
   for (const target of path) {
@@ -301,7 +305,8 @@ export function installHistorySwipeWheel(ipc: HistorySwipeIpc): void {
             gestureId,
             deltaX,
             deltaY,
-            blocked: blocked || event.defaultPrevented
+            blocked: blocked || event.defaultPrevented,
+            overSpaces: isOverSpaces(lastPath)
           })
         }
       })

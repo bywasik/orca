@@ -12,6 +12,7 @@ import {
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import { getFolderProjectGroupRefreshHandler } from './project-group-folder-refresh'
+import { MoveGroupToSpaceMenu } from '../../spaces/MoveToSpaceMenu'
 import { stopRepoHeaderMenuEvent } from './header-event-guards'
 
 export function ProjectGroupHeaderMenuContent({
@@ -98,6 +99,7 @@ export function ProjectGroupHeaderMenuContent({
       <DropdownMenuItem onSelect={() => onRename(groupId, label, hostId)}>
         {t('auto.components.sidebar.WorktreeList.4d7b73658c', 'Rename group')}
       </DropdownMenuItem>
+      {projectGroup ? <MoveGroupToSpaceMenu group={projectGroup} /> : null}
       {/* Another window may show only some of the group's projects. */}
       {!isSecondaryAppWindow() && (
         <DropdownMenuItem variant="destructive" onSelect={() => onDelete(groupId, label, hostId)}>

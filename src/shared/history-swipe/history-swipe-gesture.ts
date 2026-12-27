@@ -14,6 +14,8 @@ export type HistorySwipeWheel = {
   deltaY: number
   /** The sample landed on something that scrolls horizontally, or a page cancelled it. */
   blocked: boolean
+  /** The sample landed where swipes change Space. */
+  overSpaces?: boolean
 }
 
 /** What the indicator shows; null hides it. */
@@ -51,6 +53,13 @@ export class HistorySwipeGesture {
   private static generation = 0
   private activeId: number | null = null
   private state: GestureState = { kind: 'idle' }
+  private travel = 0
+  private overSpaces: boolean | null = null
+
+  /** Signed travel of a swipe that began over Spaces, else null. */
+  get spaceTravel(): number | null {
+    return this.overSpaces ? this.travel : null
+  }
 
   get isDeciding(): boolean {
     return this.state.kind === 'pending' || this.state.kind === 'tracking'
@@ -59,6 +68,8 @@ export class HistorySwipeGesture {
   begin(): number {
     this.activeId = ++HistorySwipeGesture.generation
     this.state = { kind: 'pending', sumX: 0, sumY: 0 }
+    this.travel = 0
+    this.overSpaces = null
     return this.activeId
   }
 
@@ -91,6 +102,9 @@ export class HistorySwipeGesture {
     if (wheel.gestureId !== this.activeId) {
       return null
     }
+    // Why: the first sample decides, so a swipe that drifts off the sidebar still changes Space.
+    this.overSpaces ??= wheel.overSpaces === true
+    this.travel += wheel.deltaX
     if (state.kind === 'pending') {
       if (wheel.blocked) {
         this.state = { kind: 'ignored' }
@@ -159,7 +173,8 @@ export function readHistorySwipeWheel(value: unknown): HistorySwipeWheel | null 
     gestureId: value.gestureId,
     deltaX: value.deltaX,
     deltaY: value.deltaY,
-    blocked: value.blocked
+    blocked: value.blocked,
+    overSpaces: 'overSpaces' in value && value.overSpaces === true
   }
 }
 

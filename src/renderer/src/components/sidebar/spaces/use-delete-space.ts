@@ -1,0 +1,29 @@
+import { useTranslate } from '@/i18n/use-translate'
+import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
+import { DEFAULT_SPACE_ID, removeSpace, type Space } from './space-layout'
+import { spaceName } from './space-name'
+import { readSpaces, saveSpaces } from './space-storage'
+import { showSpace } from './space-switching'
+
+export function useDeleteSpace(): (space: Space) => Promise<void> {
+  const t = useTranslate()
+  const confirm = useConfirmationDialog()
+  return async (space) => {
+    const confirmed = await confirm({
+      title: t('sidebar.spaces.deleteTitle', 'Delete {{name}}?', { name: spaceName(space, t) }),
+      description: t(
+        'sidebar.spaces.deleteDescription',
+        'Its projects and threads move to your first Space. Nothing is removed from disk.'
+      ),
+      confirmLabel: t('sidebar.spaces.delete', 'Delete Space'),
+      confirmVariant: 'destructive'
+    })
+    if (!confirmed) {
+      return
+    }
+    if (readSpaces().active.id === space.id) {
+      showSpace(DEFAULT_SPACE_ID)
+    }
+    saveSpaces((layout) => removeSpace(layout, space.id))
+  }
+}

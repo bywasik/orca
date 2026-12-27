@@ -12,6 +12,7 @@ import {
   type HistorySwipeIndicatorState,
   type HistorySwipeUpdate
 } from '../../../../shared/history-swipe/history-swipe-gesture'
+import type { SpaceSwipeUpdate } from '#shared/history-swipe/space-swipe'
 import { onMacTrackpadPhase } from './macos-trackpad-lift'
 
 const appHistoryAvailability = new WeakMap<Electron.WebContents, HistorySwipeAvailability>()
@@ -151,11 +152,14 @@ export function trackHistorySwipe({
   contents,
   isSuppressed,
   canNavigate = () => true,
+  onSpaceSwipe,
   onUpdate
 }: {
   contents: Electron.WebContents
   isSuppressed: () => boolean
   canNavigate?: (direction: HistorySwipeDirection) => boolean
+  /** Takes swipes that began over the sidebar's Spaces; without it they step history too. */
+  onSpaceSwipe?: (update: SpaceSwipeUpdate) => void
   onUpdate: (update: HistorySwipeUpdate) => void
 }): () => void {
   if (process.platform !== 'darwin') {
@@ -189,20 +193,24 @@ export function trackHistorySwipe({
   }
 
   // Why: suppression can start after the last wheel sample, so recheck it before a commit.
-  const settle = (update: HistorySwipeUpdate | null): void => {
-    if (update) {
+  const settle = (update: HistorySwipeUpdate | null, overSpaces: boolean): void => {
+    if (update && overSpaces) {
+      onSpaceSwipe?.({ kind: 'end', cancelled: isSuppressed() })
+    } else if (update) {
       onUpdate(update.kind === 'commit' && isSuppressed() ? { kind: 'cancel' } : update)
     }
   }
 
+  const isOverSpaces = (): boolean => Boolean(onSpaceSwipe) && gesture.spaceTravel !== null
+
   const release = (): void => {
     disarm()
-    settle(gesture.release())
+    settle(gesture.release(), isOverSpaces())
   }
 
   const end = (): void => {
     disarm()
-    settle(gesture.end())
+    settle(gesture.end(), isOverSpaces())
   }
 
   // Why: losing focus or input ownership is not a release, so it never navigates.
@@ -210,7 +218,11 @@ export function trackHistorySwipe({
     touchActive = false
     disarm()
     if (gesture.end()) {
-      onUpdate({ kind: 'cancel' })
+      if (isOverSpaces()) {
+        onSpaceSwipe?.({ kind: 'end', cancelled: true })
+      } else {
+        onUpdate({ kind: 'cancel' })
+      }
     }
   }
 
@@ -279,7 +291,7 @@ export function trackHistorySwipe({
     }
     const update = gesture.record(wheel)
     if (update?.kind === 'progress' && !locked) {
-      if (canNavigate(update.direction)) {
+      if (isOverSpaces() || canNavigate(update.direction)) {
         locked = true
         contents.send(HISTORY_SWIPE_LOCK_CHANNEL, wheel.gestureId)
       } else {
@@ -292,7 +304,9 @@ export function trackHistorySwipe({
     if (!gesture.isDeciding) {
       disarm()
     }
-    if (update) {
+    if (update && isOverSpaces()) {
+      onSpaceSwipe?.({ kind: 'move', travel: gesture.spaceTravel ?? 0 })
+    } else if (update) {
       onUpdate(update)
     }
   }

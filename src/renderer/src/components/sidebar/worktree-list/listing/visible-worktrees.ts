@@ -26,6 +26,7 @@ import {
   computeRenderedSidebarRows,
   withUnmountedNoProjectRows
 } from './rendered-sidebar-worktree-order'
+import { withSpaceScopedCatalog } from '../../spaces/space-scope'
 import {
   getPinnedWorktreeDisplayPolicy,
   type PinnedWorktreeDisplayPolicy
@@ -151,11 +152,12 @@ function computeUnmountedVisibleWorktrees(
 }
 
 function computeUnmountedWorkspaceRows(
-  state: ReturnType<typeof useAppStore.getState>,
+  unscoped: ReturnType<typeof useAppStore.getState>,
   collapsedGroups?: Set<string>,
   onlyHeldHere = false
 ): HostSectionRow[] {
   const projectScope = currentWindowProjectScope()
+  const state = projectScope ? unscoped : withSpaceScopedCatalog(unscoped)
   if (projectScope?.kind === 'pending') {
     return []
   }

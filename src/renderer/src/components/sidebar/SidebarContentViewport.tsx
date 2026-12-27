@@ -18,11 +18,13 @@ export function SidebarContentViewport({ children }: { children: ReactNode }): R
       <div
         ref={sentinel}
         aria-hidden
+        data-space-swipe-fixed=""
         className="pointer-events-none invisible absolute inset-x-0 top-0 h-0"
       />
       {/* The titlebar above has no rule; this one shows only while rows are scrolled under it. */}
       <div
         aria-hidden
+        data-space-swipe-fixed=""
         data-scrolled-under={scrolledUnder ? '' : undefined}
         className="pointer-events-none sticky top-0 z-40 -mb-px h-px shrink-0 bg-worktree-sidebar-border opacity-0 data-[scrolled-under]:opacity-100"
       />

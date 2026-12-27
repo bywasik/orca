@@ -42,6 +42,11 @@ import {
 } from '../../../activity/thread-list/activity-scope-filter'
 import { useEmptyProjectPlaceholderRepoIds } from '../../worktree-list/listing/use-empty-project-placeholders'
 import { useListedThreadHomes } from '../../worktree-list/listing/use-no-project-rows'
+import {
+  useInActiveSpace,
+  useReposHiddenOutsideSpace,
+  useReposInSpace
+} from '../../spaces/space-scope'
 import type { SidebarThread } from '../thread-record'
 import { useKeptWorkspace } from '../use-kept-workspace'
 import type { UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
@@ -212,13 +217,15 @@ export function useListedThreads(
   const repoOf = useMemo(() => createHostScopedRepoOf(repos, repoMap), [repos, repoMap])
   const hostIds = useAppStoreKey('visibleWorkspaceHostIds')
   const savedRepoIds = useAppStoreKey('filterRepoIds')
+  // A filter set in one Space would otherwise empty the others.
+  const filterableRepos = useReposHiddenOutsideSpace(repos)
   const filterRepoIds = useMemo(
     () =>
       withoutHiddenFilterRepoIds(
         resolveActivityScopeRepoIds(savedRepoIds, repoMap),
-        indexHiddenProjects(repos, LOCAL_EXECUTION_HOST_ID)
+        indexHiddenProjects(filterableRepos, LOCAL_EXECUTION_HOST_ID)
       ),
-    [savedRepoIds, repoMap, repos]
+    [savedRepoIds, repoMap, filterableRepos]
   )
   const activeId = useAppStoreFields(
     ['activeWorkspaceKey', 'activeWorktreeId'],
@@ -226,6 +233,7 @@ export function useListedThreads(
       getActiveSidebarWorkspaceId(activeWorkspaceKey, activeWorktreeId)
   )
   const activeHostId = useAppStoreKey('activeWorkspaceExecutionHostId')
+  const inSpace = useInActiveSpace()
   const shown = useMemo(() => {
     const scope: ActivityScopeFilter = {
       visibleHostIds: hostIds,
@@ -238,10 +246,11 @@ export function useListedThreads(
       hideCliCreatedWorkspaces: false
     }
     return (thread: Pick<SidebarThread, 'worktree' | 'repo'>) =>
+      inSpace?.(thread.worktree) !== false &&
       isKept(thread) &&
       !isRepoHiddenFromProjects(thread.repo) &&
       threadMatchesActivityScope(thread, scope)
-  }, [hostIds, filterRepoIds, isKept])
+  }, [hostIds, filterRepoIds, isKept, inSpace])
   const copies = useRelayedWslCopies()
   const openWorkspaces = useMemo(
     () =>
@@ -346,9 +355,11 @@ export function useListedThreads(
     () => [...activeWorkspaces.values(), ...workspaces],
     [activeWorkspaces, workspaces]
   )
+  const spaceRepos = useReposInSpace(repos)
   const visibleRepos = useMemo(
-    () => filterReposForVisibleHosts(repos, hostIds && new Set(hostIds), LOCAL_EXECUTION_HOST_ID),
-    [repos, hostIds]
+    () =>
+      filterReposForVisibleHosts(spaceRepos, hostIds && new Set(hostIds), LOCAL_EXECUTION_HOST_ID),
+    [spaceRepos, hostIds]
   )
   const emptyRepoIds = useShallow((ids: Set<string>) => ids)(
     useEmptyProjectPlaceholderRepoIds({

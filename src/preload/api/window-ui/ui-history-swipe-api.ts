@@ -5,12 +5,15 @@ import {
   type HistorySwipeAvailability,
   type HistorySwipeIndicatorState
 } from '#shared/history-swipe/history-swipe-gesture'
+import type { SpaceSwipeUpdate } from '#shared/history-swipe/space-swipe'
 
 export type HistorySwipeUiApi = {
   /** Two-finger history swipe progress for the back/forward indicator; null hides it. */
   onHistorySwipe: (callback: (indicator: HistorySwipeIndicatorState | null) => void) => () => void
   /** Reports whether Orca app history can navigate back/forward so main avoids locking unavailable swipes. */
   setHistorySwipeAvailability: (availability: HistorySwipeAvailability) => void
+  /** A swipe over the sidebar that changes Space. */
+  onSpaceSwipe: (callback: (update: SpaceSwipeUpdate) => void) => () => void
 }
 
 export const historySwipeUiApi = {
@@ -23,5 +26,10 @@ export const historySwipeUiApi = {
   },
   setHistorySwipeAvailability: (availability) => {
     ipcRenderer.send(HISTORY_SWIPE_AVAILABILITY_CHANNEL, availability)
+  },
+  onSpaceSwipe: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, update: SpaceSwipeUpdate) =>
+      callback(update)
+    return subscribeToIpc('ui:spaceSwipe', listener)
   }
 } satisfies HistorySwipeUiApi

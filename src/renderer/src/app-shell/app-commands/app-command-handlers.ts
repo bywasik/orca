@@ -32,6 +32,7 @@ import { resolveActiveTabRenameTarget } from '@/lib/app-commands/active-tab-rena
 import { createPluginsSettingsShortcutHandler } from '@/lib/app-commands/plugin-settings-shortcut-handler'
 import type { KeybindingActionId, KeybindingContext } from '../../../../shared/keybindings/types'
 import { shortcutPlatform } from '@/app-shell/chrome/app-window-chrome'
+import { canChangeSpace, showNeighborSpace } from '@/components/sidebar/spaces/space-switching'
 import type { ShortcutDispatchInput } from '@/lib/app-commands/app-command-input'
 import type { useAppShortcutActions } from '@/hooks/app-commands/use-app-shortcut-actions'
 
@@ -157,6 +158,14 @@ export function createAppCommandHandlers(
             store.setSidebarOpen(true)
           }
         })
+    ],
+    [
+      'sidebar.spaces.next',
+      () => canChangeSpace() && claim('sidebar.spaces.next', () => showNeighborSpace(1))
+    ],
+    [
+      'sidebar.spaces.previous',
+      () => canChangeSpace() && claim('sidebar.spaces.previous', () => showNeighborSpace(-1))
     ],
     [
       'sidebar.childWorkspaces.toggle',

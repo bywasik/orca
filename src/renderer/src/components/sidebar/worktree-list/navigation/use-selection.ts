@@ -21,6 +21,7 @@ import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useListMultiSelection } from '@/lib/list-interaction/use-list-multi-selection'
 import { useReusedArrayIdentity } from '@/lib/list-interaction/use-reused-array-identity'
 import { useAppStore } from '@/store'
+import { useSpaces } from '../../spaces/space-storage'
 import { focusActiveWorkspaceSurfaceFromSidebar } from './focus-workspace-surface'
 import { markSidebarListPointerFocus } from './list-pointer-focus'
 
@@ -56,8 +57,10 @@ export function useSidebarWorktreeSelection(args: {
     return { renderedWorktrees: worktrees, repoByWorktree: repoMap, uniqueWorktreeIds: ids }
   }, [renderedRows])
   const renderedWorktreeIds = useReusedArrayIdentity(uniqueWorktreeIds)
+  const { peeking } = useSpaces()
   const selection = useListMultiSelection({
     items: renderedWorktrees,
+    keepUnlisted: peeking,
     getKey: getWorktreeHostIdentity,
     getScope: getSidebarContainer
   })
@@ -70,7 +73,7 @@ export function useSidebarWorktreeSelection(args: {
   const focusedWorkspaceExecutionHostId = focusedWorktree
     ? getWorktreeExecutionHostId(focusedWorktree, repoByWorktree.get(focusedWorktree))
     : null
-  if (focusedKey !== null && focusedWorktree === null) {
+  if (!peeking && focusedKey !== null && focusedWorktree === null) {
     setFocusedKey(null)
   }
   const selectWorktree = useCallback(
