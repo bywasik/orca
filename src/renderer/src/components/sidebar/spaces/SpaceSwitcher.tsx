@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { openKeyboardContextMenu } from '@/components/right-sidebar/activity-bar/activity-bar-buttons'
+import { selectAppRailVisible } from '@/components/app-rail/app-rail-layout'
 import { Button } from '@/components/ui/button'
 import {
   ContextMenu,
@@ -14,12 +15,15 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useIsolatedStatusAnnouncement } from '@/hooks/use-status-announcement'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { DEFAULT_SPACE_ID, hasSpaces, type Space } from './space-layout'
 import { openSpaceDialog } from './space-dialog-state'
 import { spaceName } from './space-name'
 import { useSpaces, type SpaceSnapshot } from './space-storage'
+import { setSpaceRowCrowded } from './space-finder'
 import { slideToSpace, useHeadingSpaceId } from './space-slide'
 import { SpaceGlyph } from './SpaceGlyph'
+import { SpaceFinder } from './SpaceFindPopover'
 import { useDeleteSpace } from './use-delete-space'
 import { useWaitingSpaces } from './use-waiting-spaces'
 
@@ -102,6 +106,12 @@ function SpaceBar({ layout, active, peeking }: SpaceSnapshot): React.JSX.Element
   const currentIndex = layout.spaces.findIndex((space) => space.id === currentId)
   const reveal = useEffectEvent(revealIcon)
   useEffect(() => reveal(currentIndex), [currentIndex])
+  // With the rail on there is no toolbar below, so the row has the list's button itself.
+  const railVisible = useAppStoreFields(['settings', 'appRailIntroStage'], selectAppRailVisible)
+  useEffect(() => {
+    setSpaceRowCrowded(overflow.hasOverflow)
+    return () => setSpaceRowCrowded(false)
+  }, [overflow.hasOverflow])
   const { announce, statusRegion } = useIsolatedStatusAnnouncement()
   const activeName = spaceName(active, t)
   const announced = useRef(activeName)
@@ -112,13 +122,13 @@ function SpaceBar({ layout, active, peeking }: SpaceSnapshot): React.JSX.Element
     }
   }, [activeName, announce, peeking])
   return (
-    <nav aria-label={t('sidebar.spaces.label', 'Spaces')} className="mx-2">
+    <nav aria-label={t('sidebar.spaces.label', 'Spaces')} className="mx-2 flex items-center gap-1">
       <div
         ref={attachScroller}
         // A swipe over a row that scrolls moves the row, even past its end, not the Space.
         data-orca-history-swipe-ignore={overflow.hasOverflow ? '' : undefined}
         className={cn(
-          'flex scroll-px-8 items-center justify-center-safe gap-1 overflow-x-auto py-1 scrollbar-none',
+          'flex min-w-0 flex-1 scroll-px-8 items-center justify-center-safe gap-1 overflow-x-auto py-1 scrollbar-none',
           getTabStripScrollMaskClassName(overflow)
         )}
       >
@@ -140,6 +150,7 @@ function SpaceBar({ layout, active, peeking }: SpaceSnapshot): React.JSX.Element
           )
         })}
       </div>
+      {railVisible ? <SpaceFinder /> : null}
       {statusRegion}
     </nav>
   )

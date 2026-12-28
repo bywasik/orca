@@ -43,6 +43,7 @@ const STATIC_TITLE_COPY = {
     translate('keybindings.title.5468defe61', 'Collapse / expand all projects'),
   'sidebar.spaces.next': () => translate('keybindings.title.spacesNext', 'Next Space'),
   'sidebar.spaces.previous': () => translate('keybindings.title.spacesPrevious', 'Previous Space'),
+  'sidebar.spaces.find': () => translate('keybindings.title.spacesFind', 'Go to Space'),
   'sidebar.spaces.selectByIndex': () =>
     translate('keybindings.title.spacesSelectByIndex', 'Select Space 1–9'),
   'sidebar.right.toggle': () => translate('keybindings.title.e0d7e6b665', 'Toggle right sidebar'),
