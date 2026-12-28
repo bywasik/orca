@@ -17,6 +17,7 @@ import { isWorktreeRetiredByRemoval } from '#shared/worktree/removal/removal-vis
 import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import { subscribeToBotGroupChanges } from '@/lib/bot-group-catalog-snapshot'
+import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 import { isAutomaticWorkspaceOpen } from '@/lib/workspace/activation/automatic-workspace-open'
 import {
   isMainWindow,
@@ -237,6 +238,10 @@ export function showSpaceOfHeader(rowKey: string, repo?: Repo): void {
 
 /** Spaces are the main window's; a project window lists only its own project. */
 export const canChangeSpace = (): boolean => isMainWindow() && hasSpaces(readSpaces().layout)
+
+/** Off behind a dialog or on another page, where the workspace would change out of sight. */
+export const canChangeSpaceByShortcut = (): boolean =>
+  canChangeSpace() && useAppStore.getState().activeView === 'terminal' && !isModalBackdropShown()
 
 export function showSpaceAt(index: number): void {
   const space = readSpaces().layout.spaces[index]

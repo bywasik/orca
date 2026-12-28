@@ -55,25 +55,19 @@ function SpaceFindPopover(): React.JSX.Element {
 }
 
 function SpaceFindContent({ onClose }: { onClose: () => void }): React.JSX.Element {
-  const { layout, active } = useSpaces()
-  const currentId = useHeadingSpaceId() ?? active.id
-  const waiting = useWaitingSpaces(layout)
   const t = useTranslate()
-  const [query, setQuery] = useState('')
   const returnFocusRef = useRef<Element | null>(null)
-  const search = t('sidebar.spaces.search', 'Search Spaces')
-  const needle = query.trim().toLowerCase()
-  const shown = layout.spaces.filter((space) => spaceName(space, t).toLowerCase().includes(needle))
   return (
     <PopoverContent
       side="top"
       align="end"
       collisionPadding={8}
       className="w-64"
+      aria-label={t('sidebar.spaces.all', 'All Spaces')}
       onOpenAutoFocus={() => {
         returnFocusRef.current = document.activeElement
       }}
-      onPointerDownOutside={() => {
+      onInteractOutside={() => {
         returnFocusRef.current = null
       }}
       onCloseAutoFocus={(event) => {
@@ -84,36 +78,58 @@ function SpaceFindContent({ onClose }: { onClose: () => void }): React.JSX.Eleme
         }
       }}
     >
-      <Command shouldFilter={false} defaultValue={currentId} label={search}>
-        <CommandInput value={query} onValueChange={setQuery} placeholder={search} />
-        <CommandList>
-          <CommandEmpty>{t('sidebar.spaces.noMatch', 'No matching Spaces')}</CommandEmpty>
-          {shown.map((space) => (
-            <CommandItem
-              key={space.id}
-              value={space.id}
-              selection="palette"
-              onSelect={() => {
-                if (space.id !== currentId) {
-                  returnFocusRef.current = null
-                  slideToSpace(space.id)
-                }
-                onClose()
-              }}
-            >
-              <SpaceGlyph emoji={space.emoji} />
-              <span className="min-w-0 flex-1 truncate">{spaceName(space, t)}</span>
-              {space.id === currentId ? <Check aria-hidden className="size-3.5" /> : null}
-              {space.id !== currentId && waiting.has(space.id) ? (
-                <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-                  <span aria-hidden className="size-1.5 rounded-full bg-agent-question" />
-                  {t('sidebar.spaces.needsYou', 'Needs you')}
-                </span>
-              ) : null}
-            </CommandItem>
-          ))}
-        </CommandList>
-      </Command>
+      <SpaceFindList
+        onPick={(id) => {
+          if (id) {
+            returnFocusRef.current = null
+            slideToSpace(id)
+          }
+          onClose()
+        }}
+      />
     </PopoverContent>
+  )
+}
+
+/** Mounted only while the list is open, so each search starts empty. */
+function SpaceFindList({
+  onPick
+}: {
+  onPick: (otherId: string | null) => void
+}): React.JSX.Element {
+  const { layout, active } = useSpaces()
+  const currentId = useHeadingSpaceId() ?? active.id
+  const waiting = useWaitingSpaces(layout)
+  const t = useTranslate()
+  const [query, setQuery] = useState('')
+  const search = t('sidebar.spaces.search', 'Search Spaces')
+  const needle = query.trim().toLowerCase()
+  const shown = layout.spaces.filter((space) => spaceName(space, t).toLowerCase().includes(needle))
+  return (
+    <Command shouldFilter={false} defaultValue={currentId} label={search}>
+      <CommandInput value={query} onValueChange={setQuery} placeholder={search} />
+      <CommandList>
+        <CommandEmpty>{t('sidebar.spaces.noMatch', 'No matching Spaces')}</CommandEmpty>
+        {shown.map((space) => (
+          <CommandItem
+            key={space.id}
+            value={space.id}
+            selection="palette"
+            aria-current={space.id === currentId || undefined}
+            onSelect={() => onPick(space.id === currentId ? null : space.id)}
+          >
+            <SpaceGlyph emoji={space.emoji} />
+            <span className="min-w-0 flex-1 truncate">{spaceName(space, t)}</span>
+            {space.id === currentId ? <Check aria-hidden className="size-3.5" /> : null}
+            {space.id !== currentId && waiting.has(space.id) ? (
+              <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+                <span aria-hidden className="size-1.5 rounded-full bg-agent-question" />
+                {t('sidebar.spaces.needsYou', 'Needs you')}
+              </span>
+            ) : null}
+          </CommandItem>
+        ))}
+      </CommandList>
+    </Command>
   )
 }

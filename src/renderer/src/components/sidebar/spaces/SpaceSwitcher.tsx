@@ -105,7 +105,11 @@ function SpaceBar({ layout, active, peeking }: SpaceSnapshot): React.JSX.Element
   const { attachScroller, overflow, revealIcon } = useCreateRowScroller()
   const currentIndex = layout.spaces.findIndex((space) => space.id === currentId)
   const reveal = useEffectEvent(revealIcon)
-  useEffect(() => reveal(currentIndex), [currentIndex])
+  useEffect(() => {
+    if (!peeking) {
+      reveal(currentIndex)
+    }
+  }, [currentIndex, peeking])
   // With the rail on there is no toolbar below, so the row has the list's button itself.
   const railVisible = useAppStoreFields(['settings', 'appRailIntroStage'], selectAppRailVisible)
   useEffect(() => {

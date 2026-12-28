@@ -54,7 +54,8 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     group: 'Global',
     scope: 'global',
     searchKeywords: ['shortcut', 'sidebar', 'spaces', 'next', 'switch'],
-    defaultBindings: platformBindings([])
+    defaultBindings: platformBindings([]),
+    runsInChatPrompt: true
   },
   {
     id: 'sidebar.spaces.previous',
@@ -62,7 +63,8 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     group: 'Global',
     scope: 'global',
     searchKeywords: ['shortcut', 'sidebar', 'spaces', 'previous', 'switch'],
-    defaultBindings: platformBindings([])
+    defaultBindings: platformBindings([]),
+    runsInChatPrompt: true
   },
   {
     id: 'sidebar.spaces.find',

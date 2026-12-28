@@ -1,7 +1,9 @@
 import { useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
+import { navigateFromRail, returnToTerminalView } from '@/components/app-rail/app-rail-navigation'
 import { appStoreActions } from '@/store/actions'
+import { useAppStore } from '@/store/index'
 import { hasSpaces } from '../sidebar/spaces/space-layout'
 import { spaceName } from '../sidebar/spaces/space-name'
 import { slideToSpace } from '../sidebar/spaces/space-slide'
@@ -12,6 +14,15 @@ import {
   type PaletteExtraResult,
   type PaletteExtraSource
 } from './palette-extra-results'
+
+/** Leaves any open page first, or the Space would change out of sight. */
+function goToSpace(id: string): void {
+  navigateFromRail(() => {
+    returnToTerminalView({ getState: useAppStore.getState, setState: useAppStore.setState })
+    appStoreActions.setSidebarBody('workspaces')
+    slideToSpace(id)
+  })
+}
 
 /** Spaces in Cmd+J, for a typed query only; typing "space" lists them all. */
 export function useSpacePaletteSource({
@@ -52,10 +63,7 @@ export function useSpacePaletteSource({
               order,
               leading: <SpaceGlyph emoji={space.emoji} />,
               line,
-              onSelect: () => {
-                appStoreActions.setSidebarBody('workspaces')
-                slideToSpace(space.id)
-              }
+              onSelect: () => goToSpace(space.id)
             }
           ]
         : []
