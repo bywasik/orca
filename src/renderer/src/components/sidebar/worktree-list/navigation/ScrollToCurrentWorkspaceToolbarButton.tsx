@@ -1,10 +1,12 @@
 import { Crosshair } from 'lucide-react'
 import React from 'react'
+import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
 import { requestScrollToCurrentWorkspaceReveal } from '@/lib/workspace/navigation/scroll-to-current-workspace-status'
 import { useTranslate } from '@/i18n/use-translate'
+import { showSpaceOfOpenPlace } from '../../spaces/space-switching'
 import { useSidebarRevealUnavailableReason } from '../../sidebar-reveal-target-state'
 import type { SidebarRevealNoneReason } from '../../../../../../shared/sidebar-list/sidebar-reveal-target'
 
@@ -63,6 +65,8 @@ export function useRevealCurrentControl(): RevealCurrentControl {
         event.preventDefault()
         return
       }
+      // Listed first, or the request would blame the filters.
+      flushSync(showSpaceOfOpenPlace)
       requestScrollToCurrentWorkspaceReveal()
     }
   }

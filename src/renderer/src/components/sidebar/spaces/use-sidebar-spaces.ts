@@ -5,10 +5,16 @@ import { hasSpaces } from './space-layout'
 import { useSpaces } from './space-storage'
 import { followWorkspaceSpaces } from './space-switching'
 
-/** Runs Spaces for the main sidebar; while its lists show, the result marks where a swipe works. */
-export function useSidebarSpaces(enabled: boolean, listsShown: boolean): Record<string, string> {
-  const spaces = useSpaces()
-  const on = enabled && isMainWindow() && hasSpaces(spaces.layout)
+const useSpacesOn = (): boolean => hasSpaces(useSpaces().layout) && isMainWindow()
+
+/** Outside the sidebar, which pages such as Settings take away while projects still open there. */
+export function SpaceFollower(): null {
+  const on = useSpacesOn()
   useEffect(() => (on ? followWorkspaceSpaces() : undefined), [on])
-  return on && listsShown ? { [SPACE_SWIPE_ATTR]: '' } : {}
+  return null
+}
+
+/** Marks where a swipe changes Space. */
+export function useSpaceSwipeArea(listsShown: boolean): Record<string, string> {
+  return useSpacesOn() && listsShown ? { [SPACE_SWIPE_ATTR]: '' } : {}
 }

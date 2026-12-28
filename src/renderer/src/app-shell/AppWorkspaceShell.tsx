@@ -20,6 +20,7 @@ import { showsFloatingRightSidebarToggle } from '@/store/slices/right-sidebar/ri
 import { RightSidebar } from '@/components/right-sidebar/right-sidebar-preload'
 import { withTerminalWebglPrime } from '@/lib/pane-manager/terminal-rendering/terminal-webgl-chunk-prime'
 import Sidebar from '../components/sidebar/index'
+import { SpaceFollower } from '../components/sidebar/spaces/use-sidebar-spaces'
 import {
   NO_UNIFIED_THREADS,
   useUnifiedThreads
@@ -280,6 +281,7 @@ export function AppWorkspaceShell(props: {
         'The app is still running. Retry the shell or use the menu to report the crash details.'
       )}
     >
+      <SpaceFollower />
       {/* With or without the rail, the frame draws one card around the panes (main.css [data-shell-card]) so tabs
           and sidebar look the same either way; the content column paints nothing of its own. */}
       <div

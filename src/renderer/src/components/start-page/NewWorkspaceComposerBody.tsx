@@ -26,6 +26,7 @@ import {
   ComposerAddProjectDialog
 } from '../new-workspace/composer/composer-lazy-dialogs'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useFirstRepoIdInSpace } from '@/components/sidebar/spaces/space-scope'
 import NewWorkspaceComposerCard from '@/components/new-workspace/composer/NewWorkspaceComposerCard'
 import { restoreAgentSettingsInvoker } from '@/components/agent/restore-agent-settings-invoker'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
@@ -216,8 +217,10 @@ export function NewWorkspaceComposerBody(props: ComposerBodyProps): React.JSX.El
   const { modalData, onClose, isSubmissionCancelled, isInFront, renderPage, taskBox } = props
   const t = useTranslate()
   const [preparingWorkspace, setPreparingWorkspace] = useState(!taskBox)
+  const fallbackRepoId = useFirstRepoIdInSpace()
   const composer = useComposerState({
     preparingWorkspace,
+    fallbackRepoId,
     initialName: modalData.prefilledName ?? '',
     initialNote: modalData.recovery?.note ?? modalData.resumed?.choices?.note,
     initialLinkedWorkItem: modalData.linkedWorkItem ?? null,

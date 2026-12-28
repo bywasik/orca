@@ -21,6 +21,7 @@ import {
   isMainWindow,
   isWorkspaceOwnedByThisWindow
 } from '@/lib/workspace/ownership/window-ownership-client'
+import { scopeProjectFilter } from '@/lib/workspace/sidebar-visibility/project-filter-reveal'
 import { selectIsSleepingWorktree } from '@/lib/workspace/sleep/use-worktree-sleep-state'
 import { hasWorktreeSleepIntent } from '@/lib/workspace/sleep/worktree-sleep-intent'
 import { useAppStore } from '@/store'
@@ -40,7 +41,7 @@ import {
   spaceIdOfKey,
   type SpaceLayout
 } from './space-layout'
-import { spaceIdOfListedGroup, spaceIdOfWorkspace } from './space-scope'
+import { filterIdsInSpaceOf, spaceIdOfListedGroup, spaceIdOfWorkspace } from './space-scope'
 import { readSpaces, saveSpaces, setActiveSpaceId, type SpaceSnapshot } from './space-storage'
 
 const LAST_PLACES_KEY = 'orca.sidebarSpaces.lastPlaces.v1'
@@ -335,18 +336,39 @@ const isListed = ({ worktreeId, hostId }: Place): boolean =>
     (row) => row.id === worktreeId && (!row.executionHostId || row.executionHostId === hostId)
   ) ?? false
 
+/** Moving the open project elsewhere leaves the sidebar in place, until the user asks to see it. */
+export function showSpaceOfOpenPlace(): void {
+  const state = useAppStore.getState()
+  const place = activePlace(state)
+  const spaceId = place && spaceIdOfPlace(state, place)
+  if (spaceId && canChangeSpace() && !isListed(place)) {
+    showSpace(spaceId)
+  }
+}
+
+/** For picks made without the user, which must not leave the Space on screen. */
+export function isInShownSpace(worktreeId: string, hostId: ExecutionHostId | null): boolean {
+  if (!canChangeSpace()) {
+    return true
+  }
+  const spaceId = spaceIdOfPlace(useAppStore.getState(), { worktreeId, hostId })
+  return spaceId === null || spaceId === headedSpaceId()
+}
+
 const FOLLOWED_KEYS = [
   'activeWorktreeId',
   'activeWorkspaceExecutionHostId',
   'repos',
   'projectGroups',
-  'folderWorkspaces'
+  'folderWorkspaces',
+  'pendingRevealWorktree'
 ] as const
 
 /** Keeps the sidebar on the Space of whatever the user opens, from search, a notification or Back. */
 export function followWorkspaceSpaces(): () => void {
   let previous = useAppStore.getState()
-  return subscribeAppStoreKeys(FOLLOWED_KEYS, () => {
+  const unscope = scopeProjectFilter(filterIdsInSpaceOf)
+  const unsubscribe = subscribeAppStoreKeys(FOLLOWED_KEYS, () => {
     const state = useAppStore.getState()
     const before = previous
     previous = state
@@ -359,6 +381,15 @@ export function followWorkspaceSpaces(): () => void {
       saveSpaces((layout) =>
         added.reduce((next, { key, spaceId }) => moveKeysToSpace(next, [key], spaceId), layout)
       )
+    }
+    const reveal = state.pendingRevealWorktree
+    if (
+      reveal !== before.pendingRevealWorktree &&
+      reveal?.worktreeId === state.activeWorktreeId &&
+      !reveal.keepFolds &&
+      !isAutomaticWorkspaceOpen()
+    ) {
+      showSpaceOfOpenPlace()
     }
     const place = activePlace(state)
     if (
@@ -379,4 +410,8 @@ export function followWorkspaceSpaces(): () => void {
       }
     }
   })
+  return () => {
+    unscope()
+    unsubscribe()
+  }
 }

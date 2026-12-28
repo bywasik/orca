@@ -6,6 +6,8 @@ import {
 import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace-types'
 import { projectGroupIdFromRepoId } from '#shared/folder-workspaces/folder-workspace-worktree'
 import { isThreadHomeRequestOrGroup } from '#shared/folder-workspaces/thread-home'
+import { getNewWorkspaceDialogEligibleRepos } from '#shared/new-workspace/new-workspace-dialog-repo'
+import { isRepoHiddenFromProjects } from '#shared/project/catalog/hidden-projects'
 import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import type { Repo } from '#shared/repository/repo-types'
 import {
@@ -159,6 +161,28 @@ export function useReposInSpace(repos: readonly Repo[]): readonly Repo[] {
         : repos,
     [repos, spaces]
   )
+}
+
+/** With nothing open, a new workspace starts in the Space on screen; without Spaces, Orca picks. */
+export function useFirstRepoIdInSpace(): string | undefined {
+  const spaces = useSpaces()
+  const listed = useReposInSpace(useAppStoreKey('repos'))
+  return isScoped(spaces)
+    ? getNewWorkspaceDialogEligibleRepos(listed).find((repo) => !isRepoHiddenFromProjects(repo))?.id
+    : undefined
+}
+
+/** A project filter only counts in the Spaces that list one of its projects. */
+export function filterIdsInSpaceOf(
+  repoId: string,
+  filterRepoIds: readonly string[],
+  repos: readonly Repo[]
+): readonly string[] {
+  const { layout } = readSpaces()
+  const spaceIds = new Map(
+    repos.map((repo) => [repo.id, spaceIdOfKey(layout, projectSpaceKey(repo))])
+  )
+  return filterRepoIds.filter((id) => spaceIds.get(id) === spaceIds.get(repoId))
 }
 
 export function useSpaceScopedGroups(
