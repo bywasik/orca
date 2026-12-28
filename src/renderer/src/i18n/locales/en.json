@@ -481,6 +481,10 @@
       "saveFailed": "Could not save Spaces on this device.",
       "empty": "No projects in this Space yet. Add one, or use Move to Space in a project's menu.",
       "moveProjectTo": "Move Project to Space",
+      "all": "All Spaces",
+      "search": "Search Spaces",
+      "noMatch": "No matching Spaces",
+      "needsYou": "Needs you",
       "paletteLine": "Space"
     }
   },
@@ -30496,7 +30500,8 @@
       "editorGoToSymbolInWorkspace": "Go to symbol in workspace",
       "spacesNext": "Next Space",
       "spacesPrevious": "Previous Space",
-      "spacesSelectByIndex": "Select Space 1–9"
+      "spacesSelectByIndex": "Select Space 1–9",
+      "spacesFind": "Go to Space"
     },
     "group": {
       "global": "Global",

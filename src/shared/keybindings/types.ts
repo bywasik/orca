@@ -56,6 +56,7 @@ export type KeybindingActionId =
   | 'sidebar.spaces.next'
   | 'sidebar.spaces.previous'
   | 'sidebar.spaces.selectByIndex'
+  | 'sidebar.spaces.find'
   | 'sidebar.focusWorktreeList'
   | 'floatingTerminal.toggle'
   | 'floatingWorkspace.maximize'

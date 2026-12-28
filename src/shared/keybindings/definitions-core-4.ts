@@ -65,6 +65,14 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings([])
   },
   {
+    id: 'sidebar.spaces.find',
+    title: 'Go to Space',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'sidebar', 'spaces', 'all', 'find', 'search', 'switch'],
+    defaultBindings: platformBindings([])
+  },
+  {
     id: 'sidebar.spaces.selectByIndex',
     title: 'Select Space 1–9',
     group: 'Global',
