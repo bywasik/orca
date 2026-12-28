@@ -32,6 +32,12 @@ function SpaceButton({
 }): React.JSX.Element {
   const t = useTranslate()
   const deleteSpace = useDeleteSpace()
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (active) {
+      buttonRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    }
+  }, [active])
   const name = spaceName(space, t)
   const label = waiting
     ? t('sidebar.spaces.waiting', '{{name}}: an agent needs you', { name })
@@ -42,12 +48,13 @@ function SpaceButton({
         <TooltipTrigger asChild>
           <ContextMenuTrigger asChild>
             <Button
+              ref={buttonRef}
               type="button"
               variant="ghost-muted"
               size="icon-xs"
               aria-label={label}
               aria-current={active ? 'true' : undefined}
-              className="relative"
+              className="relative min-w-4 shrink"
               onClick={() => slideToSpace(space.id)}
               onKeyDown={openKeyboardContextMenu}
             >
@@ -104,16 +111,20 @@ function SpaceBar({ layout, active, peeking }: SpaceSnapshot): React.JSX.Element
   return (
     <nav
       aria-label={t('sidebar.spaces.label', 'Spaces')}
-      className="flex flex-wrap items-center justify-center gap-1 px-2 py-1"
+      className="mx-2 flex items-center justify-center-safe gap-1 overflow-x-auto py-1 scrollbar-none"
     >
-      {layout.spaces.map((space) => (
-        <SpaceButton
-          key={space.id}
-          space={space}
-          active={space.id === currentId}
-          waiting={space.id !== currentId && waiting.has(space.id)}
-        />
-      ))}
+      {layout.spaces.map((space) => {
+        const waits = space.id !== currentId && waiting.has(space.id)
+        return (
+          <div
+            key={space.id}
+            // One that waits stays at the edge when its place in the row is scrolled away.
+            className={cn('flex min-w-4', waits && 'sticky inset-x-0 z-10 bg-worktree-sidebar')}
+          >
+            <SpaceButton space={space} active={space.id === currentId} waiting={waits} />
+          </div>
+        )
+      })}
       {statusRegion}
     </nav>
   )
