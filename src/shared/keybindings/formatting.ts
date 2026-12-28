@@ -226,10 +226,11 @@ export function findKeybindingConflictsForDefinitions(
     .filter(
       ({ actionIds }) =>
         actionIds.size > 1 &&
-        // Why: the two digit ranges may share a modifier on purpose (see tab.selectByIndex's definition).
+        // Why: the tab and workspace digit ranges may share a modifier on purpose (see tab.selectByIndex's definition).
         !(
           options.includeMainProcessInterception &&
-          Array.from(actionIds).every(isDigitIndexActionId)
+          Array.from(actionIds).every(isDigitIndexActionId) &&
+          !actionIds.has('sidebar.spaces.selectByIndex')
         ) &&
         setIntersects(actionIds, customizedActions)
     )
