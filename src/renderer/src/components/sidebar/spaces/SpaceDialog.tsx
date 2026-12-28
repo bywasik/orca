@@ -32,6 +32,8 @@ const EmojiPicker = lazyWithRetry(
 
 const close = (): void => openSpaceDialog(null)
 
+const selectText = (input: HTMLInputElement | null): void => input?.select()
+
 function SpaceForm({ action, open }: { action: SpaceDialogAction; open: boolean }) {
   const t = useTranslate()
   const space = action.kind === 'edit' ? action.space : null
@@ -101,6 +103,7 @@ function SpaceForm({ action, open }: { action: SpaceDialogAction; open: boolean 
           </Tooltip>
           <Input
             autoFocus
+            ref={selectText}
             id={inputId}
             {...nameError.props}
             value={name}
@@ -110,7 +113,18 @@ function SpaceForm({ action, open }: { action: SpaceDialogAction; open: boolean 
         </div>
         {nameError.hint}
       </div>
-      <div className="h-[248px]">
+      <div
+        className="-mr-5 h-[248px]"
+        onKeyDown={(event) => {
+          if (
+            event.key === 'Enter' &&
+            event.target instanceof HTMLInputElement &&
+            !event.nativeEvent.isComposing
+          ) {
+            event.preventDefault()
+          }
+        }}
+      >
         <Suspense fallback={null}>
           <EmojiPicker
             compact

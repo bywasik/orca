@@ -53,7 +53,7 @@ function SpaceButton({
               size="icon-xs"
               aria-label={label}
               aria-current={active ? 'true' : undefined}
-              className="relative min-w-4 shrink"
+              className="relative min-w-4 shrink after:absolute after:inset-y-0 after:-inset-x-0.5"
               onClick={() => slideToSpace(space.id)}
               onKeyDown={openKeyboardContextMenu}
             >
@@ -132,7 +132,7 @@ function SpaceBar({ layout, active, peeking }: SpaceSnapshot): React.JSX.Element
         // A swipe over a row that scrolls moves the row, even past its end, not the Space.
         data-orca-history-swipe-ignore={overflow.hasOverflow ? '' : undefined}
         className={cn(
-          'flex min-w-0 flex-1 scroll-px-8 items-center justify-center-safe gap-1 overflow-x-auto py-1 scrollbar-none',
+          'flex min-w-0 flex-1 scroll-px-8 items-center justify-center-safe gap-1 overflow-x-auto px-0.5 py-1 scrollbar-none',
           getTabStripScrollMaskClassName(overflow)
         )}
       >
