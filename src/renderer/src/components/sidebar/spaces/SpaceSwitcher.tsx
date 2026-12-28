@@ -60,7 +60,11 @@ function SpaceButton({
             >
               <SpaceGlyph
                 emoji={space.emoji}
-                className={cn(active ? 'text-foreground' : space.emoji && 'opacity-55 grayscale')}
+                className={cn(
+                  active
+                    ? 'text-foreground'
+                    : space.emoji && 'opacity-55 grayscale dark:opacity-75 dark:brightness-150'
+                )}
               />
               {waiting ? (
                 <span
