@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react'
 import { createListenerSet } from '#shared/collections/listener-set'
-import { canChangeSpace } from './space-switching'
 
 let open: (() => void) | null = null
 
@@ -14,7 +13,7 @@ export function offerSpaceFinder(show: () => void): () => void {
   }
 }
 
-export const canFindSpace = (): boolean => open !== null && canChangeSpace()
+export const canFindSpace = (): boolean => open !== null
 
 export const openSpaceFinder = (): void => open?.()
 
