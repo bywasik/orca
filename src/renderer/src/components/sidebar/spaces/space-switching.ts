@@ -140,9 +140,8 @@ export function startSpaceChange(spaceId: string, onReplaced?: () => void): Spac
         return false
       }
       underway = null
-      if (setActiveSpaceId(spaceId)) {
-        openPlace()
-      }
+      setActiveSpaceId(spaceId)
+      openPlace()
       return true
     }
   }

@@ -4,8 +4,8 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { createListenerSet } from '#shared/collections/listener-set'
 import {
+  DEFAULT_SPACE_ID,
   EMPTY_SPACE_LAYOUT,
-  hasSpaces,
   readSpaceLayout,
   resolveActiveSpace,
   type Space,
@@ -27,6 +27,9 @@ export type SpaceSnapshot = {
 /** Stands in for the saved Space while `peekAtSpace` draws another. */
 let peekedId: string | null = null
 
+/** Browser tabs share one storage, so the saved id only says where a window starts. */
+let chosenId: string | undefined
+
 let cached: { raw: string | null; activeId: string | null; snapshot: SpaceSnapshot } | undefined
 
 export function readSpaces(): SpaceSnapshot {
@@ -35,7 +38,8 @@ export function readSpaces(): SpaceSnapshot {
   let layout = EMPTY_SPACE_LAYOUT
   try {
     raw = localStorage.getItem(SPACE_LAYOUT_KEY)
-    activeId = peekedId ?? localStorage.getItem(ACTIVE_SPACE_KEY)
+    chosenId ??= localStorage.getItem(ACTIVE_SPACE_KEY) ?? DEFAULT_SPACE_ID
+    activeId = peekedId ?? chosenId
     if (cached?.raw === raw && cached.activeId === activeId) {
       return cached.snapshot
     }
@@ -58,7 +62,7 @@ export function readSpaces(): SpaceSnapshot {
 
 const { subscribe, notify } = createListenerSet()
 const onStorage = (event: StorageEvent): void => {
-  if (!event.key || event.key === SPACE_LAYOUT_KEY || event.key === ACTIVE_SPACE_KEY) {
+  if (!event.key || event.key === SPACE_LAYOUT_KEY) {
     notify()
   }
 }
@@ -92,11 +96,7 @@ export function saveSpaces(edit: (layout: SpaceLayout) => SpaceLayout): boolean 
     if (next === before) {
       return true
     }
-    if (hasSpaces(next)) {
-      localStorage.setItem(SPACE_LAYOUT_KEY, JSON.stringify(next))
-    } else {
-      localStorage.removeItem(SPACE_LAYOUT_KEY)
-    }
+    localStorage.setItem(SPACE_LAYOUT_KEY, JSON.stringify(next))
     notify()
     return true
   } catch {
@@ -125,16 +125,16 @@ export function peekAtSpace(id: string, look: () => void): void {
   }
 }
 
-export function setActiveSpaceId(id: string): boolean {
-  try {
-    if (localStorage.getItem(ACTIVE_SPACE_KEY) !== id) {
-      beforeChange.notify()
-      localStorage.setItem(ACTIVE_SPACE_KEY, id)
-      notify()
-    }
-    return true
-  } catch {
-    reportSaveFailure()
-    return false
+export function setActiveSpaceId(id: string): void {
+  if (chosenId === id) {
+    return
   }
+  beforeChange.notify()
+  chosenId = id
+  try {
+    localStorage.setItem(ACTIVE_SPACE_KEY, id)
+  } catch {
+    // Losing it only means the next start opens another Space.
+  }
+  notify()
 }
