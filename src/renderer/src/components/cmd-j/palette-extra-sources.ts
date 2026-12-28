@@ -3,6 +3,7 @@ import type { Worktree } from '../../../../shared/worktree/types'
 import { useBotPaletteSource } from '@/components/bots/sidebar/bot-palette-source'
 import { useBotTemplatePaletteSource } from '@/components/bots/templates/bot-template-palette-source'
 import type { PaletteExtraSource } from './palette-extra-results'
+import { useSpacePaletteSource } from './space-palette-source'
 
 /** Each source registers here with its own hook; return a memoized list. */
 export function usePaletteExtraSources({
@@ -12,7 +13,7 @@ export function usePaletteExtraSources({
 }: {
   query: string
   visible: boolean
-  /** Showing only bots: template suggestions stay idle. */
+  /** Showing only bots: template and Space suggestions stay idle. */
   scoped: boolean
 }): {
   sources: readonly PaletteExtraSource[]
@@ -21,9 +22,11 @@ export function usePaletteExtraSources({
 } {
   const bots = useBotPaletteSource({ query, visible })
   const templates = useBotTemplatePaletteSource({ query, visible: visible && !scoped })
+  const spaces = useSpacePaletteSource({ query, visible: visible && !scoped })
   const sources = useMemo(
-    () => [bots, templates].filter((source): source is PaletteExtraSource => source !== null),
-    [bots, templates]
+    () =>
+      [bots, templates, spaces].filter((source): source is PaletteExtraSource => source !== null),
+    [bots, templates, spaces]
   )
   // Keyed by the predicates, not the results, so a keystroke that only changes bot rows keeps it.
   const botHides = bots?.hidesWorkspace

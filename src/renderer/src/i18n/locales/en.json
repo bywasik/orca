@@ -480,7 +480,8 @@
       "defaultName": "Main",
       "saveFailed": "Could not save Spaces on this device.",
       "empty": "No projects in this Space yet. Add one, or use Move to Space in a project's menu.",
-      "moveProjectTo": "Move Project to Space"
+      "moveProjectTo": "Move Project to Space",
+      "paletteLine": "Space"
     }
   },
   "app": {
