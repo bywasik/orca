@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Check, Ellipsis } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, GalleryHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -8,45 +8,56 @@ import {
   CommandItem,
   CommandList
 } from '@/components/ui/command'
-import { PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import type { SpaceLayout } from './space-layout'
+import { offerSpaceFinder, useSpaceRowCrowded } from './space-finder'
+import { hasSpaces } from './space-layout'
 import { spaceName } from './space-name'
-import { slideToSpace } from './space-slide'
+import { slideToSpace, useHeadingSpaceId } from './space-slide'
+import { useSpaces } from './space-storage'
 import { SpaceGlyph } from './SpaceGlyph'
+import { useWaitingSpaces } from './use-waiting-spaces'
 
-/** Opens the list of every Space, for a row too long to show them all. */
-export function SpaceFindButton(): React.JSX.Element {
+/** The list of every Space, with a button for it once the row is too long to show them all. */
+export function SpaceFinder(): React.JSX.Element | null {
+  const { layout } = useSpaces()
+  return hasSpaces(layout) ? <SpaceFindPopover /> : null
+}
+
+function SpaceFindPopover(): React.JSX.Element {
   const t = useTranslate()
+  const crowded = useSpaceRowCrowded()
+  const [open, setOpen] = useState(false)
+  useEffect(() => offerSpaceFinder(() => setOpen(true)), [])
   const label = t('sidebar.spaces.all', 'All Spaces')
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <PopoverTrigger asChild>
-          <Button type="button" variant="ghost-muted" size="icon-xs" aria-label={label}>
-            <Ellipsis />
-          </Button>
-        </PopoverTrigger>
-      </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={4}>
-        {label}
-      </TooltipContent>
-    </Tooltip>
+    <Popover open={open} onOpenChange={setOpen}>
+      {crowded ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <PopoverTrigger asChild>
+              <Button type="button" variant="ghost-muted" size="icon-xs" aria-label={label}>
+                <GalleryHorizontal className="size-3.5" />
+              </Button>
+            </PopoverTrigger>
+          </TooltipTrigger>
+          <TooltipContent side="top" sideOffset={4}>
+            {label}
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        <PopoverAnchor className="absolute h-6" />
+      )}
+      <SpaceFindContent onClose={() => setOpen(false)} />
+    </Popover>
   )
 }
 
-export function SpaceFindContent({
-  layout,
-  currentId,
-  waiting,
-  onClose
-}: {
-  layout: SpaceLayout
-  currentId: string
-  waiting: ReadonlySet<string>
-  onClose: () => void
-}): React.JSX.Element {
+function SpaceFindContent({ onClose }: { onClose: () => void }): React.JSX.Element {
+  const { layout, active } = useSpaces()
+  const currentId = useHeadingSpaceId() ?? active.id
+  const waiting = useWaitingSpaces(layout)
   const t = useTranslate()
   const [query, setQuery] = useState('')
   const returnFocusRef = useRef<Element | null>(null)
@@ -56,7 +67,8 @@ export function SpaceFindContent({
   return (
     <PopoverContent
       side="top"
-      align="start"
+      align="end"
+      collisionPadding={8}
       className="w-64"
       onOpenAutoFocus={() => {
         returnFocusRef.current = document.activeElement
