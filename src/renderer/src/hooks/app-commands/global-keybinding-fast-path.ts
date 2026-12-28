@@ -12,12 +12,16 @@ import type { ShortcutDispatchInput } from '@/lib/app-commands/app-command-input
 
 export const DEFERRED_APP_ACTIONS_WITH_PLUGINS: readonly KeybindingActionId[] = [
   'sidebar.childWorkspaces.toggle',
+  'sidebar.spaces.next',
+  'sidebar.spaces.previous',
   'view.plugins',
   ...PLUGIN_COMMAND_ALIAS_ACTION_IDS
 ]
 
 export const DEFERRED_APP_ACTIONS_NO_PLUGINS: readonly KeybindingActionId[] = [
   'sidebar.childWorkspaces.toggle',
+  'sidebar.spaces.next',
+  'sidebar.spaces.previous',
   ...PLUGIN_COMMAND_ALIAS_ACTION_IDS
 ]
 
