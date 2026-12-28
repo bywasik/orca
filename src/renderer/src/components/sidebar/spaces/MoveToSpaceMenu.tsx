@@ -95,11 +95,15 @@ export function MoveProjectToSpaceMenu({
   )
 }
 
-export function MoveGroupToSpaceMenu({ group }: { group: ProjectGroup }): React.JSX.Element | null {
+export function MoveGroupToSpaceMenu({ groupId }: { groupId: string }): React.JSX.Element | null {
   const { layout } = useSpaces()
   const groups = useAppStoreKey('projectGroups')
   const repos = useAppStoreKey('repos')
-  const ids = getProjectGroupSubtreeIds(groups, group.id)
+  const group = groups.find(({ id }) => id === groupId)
+  if (!group) {
+    return null
+  }
+  const ids = getProjectGroupSubtreeIds(groups, groupId)
   const hostIdOf = (member: ProjectGroup) =>
     getProjectGroupExecutionHostIdForRows(member, LOCAL_EXECUTION_HOST_ID)
   const keys = [
@@ -110,7 +114,7 @@ export function MoveGroupToSpaceMenu({ group }: { group: ProjectGroup }): React.
       .filter((repo) => repo.projectGroupId && ids.has(repo.projectGroupId))
       .map((repo) => projectSpaceKey(repo))
   ]
-  const spaceId = spaceIdOfGroup(layout, groupsById(groups), group.id, hostIdOf(group))
+  const spaceId = spaceIdOfGroup(layout, groupsById(groups), groupId, hostIdOf(group))
   return <MoveToSpaceMenu keys={keys} spaceId={spaceId} />
 }
 
