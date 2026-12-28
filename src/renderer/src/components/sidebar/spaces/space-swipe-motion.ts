@@ -77,7 +77,10 @@ export class SpaceStrip {
       )
     )
     this.x = to
-    return { duration, started: Promise.all(this.animations.map(({ ready }) => ready)) }
+    const started = Promise.all(this.animations.map(({ ready }) => ready))
+    // A swipe that catches the slide before its first frame rejects this.
+    started.catch(() => {})
+    return { duration, started }
   }
 
   /** Puts the rows back under the preview, which hides them until they have painted. */

@@ -87,6 +87,10 @@ const activePlace = (state: AppState): Place | null =>
     ? { worktreeId: state.activeWorktreeId, hostId: state.activeWorkspaceExecutionHostId }
     : null
 
+/** Off when the user stays on a bot's home, or already has a workspace of that Space open. */
+const opensLastPlace = (from: Place | null, fromSpaceId: string | null, spaceId: string): boolean =>
+  !from || (fromSpaceId !== null && fromSpaceId !== spaceId)
+
 type SpaceChange = {
   /** Opens the Space's last workspace without waking anything asleep there. */
   openPlace: () => void
@@ -118,7 +122,7 @@ export function startSpaceChange(spaceId: string, onReplaced?: () => void): Spac
       return
     }
     opened = true
-    if (!from || (fromSpaceId !== null && fromSpaceId !== spaceId)) {
+    if (opensLastPlace(from, fromSpaceId, spaceId)) {
       openingPlace = true
       try {
         openLastPlace(spaceId)
@@ -167,16 +171,30 @@ function wasPutToSleep(state: AppState, worktreeId: string): boolean {
   )
 }
 
-function openLastPlace(spaceId: string): void {
-  const state = useAppStore.getState()
+function lastOpenablePlace(state: AppState, spaceId: string): Place | null {
   const to = readPlaces()[spaceId]
-  if (
-    to &&
+  return to &&
     spaceIdOfPlace(state, to) === spaceId &&
     isWorkspaceOwnedByThisWindow(to.worktreeId, to.hostId) &&
     // Opening a workspace wakes its agents, and changing Space is no request for that.
     !wasPutToSleep(state, to.worktreeId)
-  ) {
+    ? to
+    : null
+}
+
+/** The workspace a change to this Space would open, so its picture can mark the row already. */
+export function worktreeOpenedWith(spaceId: string): string | null {
+  const state = useAppStore.getState()
+  const from = activePlace(state)
+  return opensLastPlace(from, from && spaceIdOfPlace(state, from), spaceId)
+    ? (lastOpenablePlace(state, spaceId)?.worktreeId ?? null)
+    : null
+}
+
+function openLastPlace(spaceId: string): void {
+  const state = useAppStore.getState()
+  const to = lastOpenablePlace(state, spaceId)
+  if (to) {
     const opened = state.setActiveWorktree(to.worktreeId, to.hostId ?? undefined, {
       skipActivationSpawn: true
     })

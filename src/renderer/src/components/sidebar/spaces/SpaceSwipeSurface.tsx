@@ -69,6 +69,7 @@ export function SpaceSwipeSurface(): React.JSX.Element | null {
     }
     let samples: { travel: number; at: number }[] = []
     let step: 1 | -1 | null = null
+    let pictured: Space | null = null
     let strip: SpaceStrip | null = null
     let settling: ReturnType<typeof setTimeout> | undefined
     let finish: (() => void) | null = null
@@ -108,12 +109,14 @@ export function SpaceSwipeSurface(): React.JSX.Element | null {
 
     const bringIn = (viewport: HTMLElement, neighbor: Space | null, side: 1 | -1): SpaceStrip => {
       step = side
+      pictured = neighbor
       // Fingers that go back and forth cross the middle often; one picture per swipe is enough.
       if (neighbor && !drawn.has(neighbor.id)) {
         drawn.add(neighbor.id)
         drawSpacePreview(neighbor, viewport)
       }
-      const top = titleRef.current?.offsetTop ?? 0
+      const titleTop = titleRef.current?.getBoundingClientRect().top ?? 0
+      const top = titleTop - viewport.getBoundingClientRect().top + viewport.scrollTop
       flushSync(() => setPreview(neighbor ? { space: neighbor, step: side, top, viewport } : null))
       const current = strip ?? new SpaceStrip(viewport)
       strip = current
@@ -178,7 +181,9 @@ export function SpaceSwipeSurface(): React.JSX.Element | null {
       }
       const side = travel < 0 ? -1 : 1
       const neighbor = neighborAt(side)
-      const held = step === side && strip ? strip : bringIn(viewport, neighbor, side)
+      // The Space can change under the fingers, and with it the neighbor.
+      const isPictured = step === side && pictured?.id === neighbor?.id
+      const held = isPictured && strip ? strip : bringIn(viewport, neighbor, side)
       const width = viewport.clientWidth
       held.follow(neighbor ? -Math.max(-width, Math.min(width, travel)) : -rubberBand(travel))
     }
