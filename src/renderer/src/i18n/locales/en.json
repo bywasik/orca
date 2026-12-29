@@ -478,7 +478,7 @@
       "label": "Spaces",
       "defaultName": "Main",
       "saveFailed": "Could not save Spaces on this device.",
-      "empty": "No projects in this Space yet. Add one, or use Move to Space in a project's menu.",
+      "empty": "No projects in this Space. To move one here, open its menu in another Space.",
       "moveProjectTo": "Move Project to Space",
       "all": "All Spaces",
       "search": "Search Spaces",
