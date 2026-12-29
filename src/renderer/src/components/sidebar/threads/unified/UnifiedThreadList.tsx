@@ -40,6 +40,7 @@ import { SidebarWorktreeListDialogs } from '../../worktree-list/rows/ProjectGrou
 import { useProjectGroupDialogs } from '../../worktree-list/rows/use-project-group-dialogs'
 import { useRepoHeaderProjectActions } from '../../worktree-list/viewport/use-repo-header-project-actions'
 import { SidebarLoadingStatus } from '../../SidebarLoadingStatus'
+import { useReposInSpace } from '../../spaces/space-scope'
 import { finishCustomSnooze } from '../snooze/custom-snooze-request'
 import { CustomSnoozeDialogHost } from '../snooze/CustomSnoozeDialog'
 import { useAdvanceAfterSnooze } from '../snooze/use-advance-after-snooze'
@@ -159,6 +160,8 @@ function Threads({
   useThreadsViewTelemetry(visible && !view.workspaces ? scroller : null)
   const [snoozedScroller, setSnoozedScroller] = useState<HTMLDivElement | null>(null)
   const [doneScroller, setDoneScroller] = useState<HTMLDivElement | null>(null)
+  const allRepos = useAppStoreKey('repos')
+  const emptySpace = useReposInSpace(allRepos).length === 0 && allRepos.length > 0
   const list = useListedThreads(view.threadGroupBy, view.projectName)
   const { repos, projectGroups, repoMap, repoOf, namesHomeHosts, currentWorkspace } = list
   const { rows, build, folded, frontKey, toggleMore } = useThreadListRows(list, view)
@@ -400,7 +403,15 @@ function Threads({
           >
             {rows.length === 0 ? (
               <p className="px-4 py-6 text-center text-[11px] text-muted-foreground">
-                {t('threads.none', 'No threads yet. Start an agent in a workspace to see it here.')}
+                {emptySpace
+                  ? t(
+                      'sidebar.spaces.empty',
+                      'No projects in this Space. To move one here, open its menu in another Space.'
+                    )
+                  : t(
+                      'threads.none',
+                      'No threads yet. Start an agent in a workspace to see it here.'
+                    )}
               </p>
             ) : null}
             {renderRows(listed, scroller)}
