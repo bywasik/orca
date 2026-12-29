@@ -96,7 +96,7 @@ function SpaceBar({ layout, active, peeking }: SpaceSnapshot): React.JSX.Element
   const t = useTranslate()
   const waiting = useWaitingSpaces(layout)
   const currentId = useHeadingSpaceId() ?? active.id
-  const { attachScroller, overflow, revealIcon, scrollerRef } = useCreateRowScroller()
+  const { attachScroller, overflow, revealIcon, scroller, scrollerRef } = useCreateRowScroller()
   const currentIndex = layout.spaces.findIndex((space) => space.id === currentId)
   const reveal = useEffectEvent((index: number) => {
     // Icons stay put under the pointer, so a second click lands where it was aimed.
@@ -107,10 +107,14 @@ function SpaceBar({ layout, active, peeking }: SpaceSnapshot): React.JSX.Element
     }
   })
   useEffect(() => {
-    if (!peeking) {
-      reveal(currentIndex)
+    if (peeking || !scroller) {
+      return
     }
-  }, [currentIndex, peeking])
+    // It reports once at the start too, so this covers a new Space and a new sidebar width.
+    const observer = new ResizeObserver(() => reveal(currentIndex))
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [currentIndex, peeking, scroller])
   // With the rail on there is no toolbar below, so the row has the list's button itself.
   const railVisible = useAppStoreFields(['settings', 'appRailIntroStage'], selectAppRailVisible)
   useEffect(() => {
