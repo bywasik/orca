@@ -270,17 +270,21 @@ export function NewWorkspaceComposerBody(props: ComposerBodyProps): React.JSX.El
   const { modalData, onClose, isSubmissionCancelled, isInFront, renderPage, taskBox } = props
   const t = useTranslate()
   const [preparingWorkspace, setPreparingWorkspace] = useState(!taskBox)
-  const fallbackRepoId = useFirstRepoIdInSpace()
+  const firstRepoId = useFirstRepoIdInSpace()
+  const genericStart = renderPage !== undefined && isGenericStartPage(modalData)
   const composer = useComposerState({
-    preferRecentProject: renderPage !== undefined && isGenericStartPage(modalData),
+    // The most recent project can be in another Space.
+    preferRecentProject: genericStart && firstRepoId === undefined,
     preparingWorkspace,
-    fallbackRepoId,
-    awaitingProjectChoice: Boolean(
-      modalData.resumed?.projectlessHostId &&
-      !modalData.resumed.projectless &&
-      !modalData.lockProject &&
-      !hasRequestedProject(modalData)
-    ),
+    fallbackRepoId: firstRepoId ?? undefined,
+    awaitingProjectChoice:
+      (genericStart && firstRepoId === null) ||
+      Boolean(
+        modalData.resumed?.projectlessHostId &&
+        !modalData.resumed.projectless &&
+        !modalData.lockProject &&
+        !hasRequestedProject(modalData)
+      ),
     initialName: modalData.prefilledName ?? '',
     initialNote:
       modalData.recovery?.note ?? modalData.initialNote ?? modalData.resumed?.choices?.note,

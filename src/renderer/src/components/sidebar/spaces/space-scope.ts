@@ -57,7 +57,7 @@ function spaceScopedRepos<T extends readonly Repo[]>(repos: T, spaces: SpaceSnap
   return scoped
 }
 
-export function spaceIdOfGroup(
+function spaceIdOfGroup(
   layout: SpaceLayout,
   groups: ReadonlyMap<string, ProjectGroup>,
   groupId: string,
@@ -161,12 +161,13 @@ export function useReposInSpace(repos: readonly Repo[]): readonly Repo[] {
   )
 }
 
-/** With nothing open, a new workspace starts in the Space on screen; without Spaces, Orca picks. */
-export function useFirstRepoIdInSpace(): string | undefined {
+/** Where a new workspace starts with nothing open. Null in an empty Space; without Spaces, Orca picks. */
+export function useFirstRepoIdInSpace(): string | null | undefined {
   const spaces = useSpaces()
   const listed = useReposInSpace(useAppStoreKey('repos'))
   return isScoped(spaces)
-    ? getNewWorkspaceDialogEligibleRepos(listed).find((repo) => !isRepoHiddenFromProjects(repo))?.id
+    ? (getNewWorkspaceDialogEligibleRepos(listed).find((repo) => !isRepoHiddenFromProjects(repo))
+        ?.id ?? null)
     : undefined
 }
 
@@ -221,7 +222,7 @@ export function useSpaceScopedFolders<T extends readonly FolderWorkspace[]>(
   )
 }
 
-export type SpaceCatalogState = Pick<AppState, 'repos' | 'projectGroups'>
+type SpaceCatalogState = Pick<AppState, 'repos' | 'projectGroups'>
 
 /** The Space listing a workspace; null for one no Space owns, such as a bot's home. */
 export function spaceIdOfWorkspace(
