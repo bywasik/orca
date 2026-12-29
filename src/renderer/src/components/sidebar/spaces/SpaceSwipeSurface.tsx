@@ -67,6 +67,8 @@ export function SpaceSwipeSurface(): React.JSX.Element | null {
     if (!on) {
       return
     }
+    /** How far past the edge the fingers went, where the list could not follow. */
+    let overshoot = 0
     let samples: { travel: number; at: number }[] = []
     let step: 1 | -1 | null = null
     let pictured: Space | null = null
@@ -169,26 +171,32 @@ export function SpaceSwipeSurface(): React.JSX.Element | null {
       return true
     }
 
-    const move = (travel: number): void => {
+    const move = (fingers: number): void => {
       const viewport = titleRef.current?.parentElement
       if (!viewport) {
         return
+      }
+      let travel = fingers - overshoot
+      const side = travel < 0 ? -1 : 1
+      const neighbor = neighborAt(side)
+      const past = Math.abs(travel) - viewport.clientWidth
+      if (neighbor && past > 0) {
+        overshoot += side * past
+        travel -= side * past
       }
       const now = performance.now()
       samples = [...samples.filter(({ at }) => now - at < SPEED_WINDOW_MS), { travel, at: now }]
       if (reducedMotion) {
         return
       }
-      const side = travel < 0 ? -1 : 1
-      const neighbor = neighborAt(side)
       // The Space can change under the fingers, and with it the neighbor.
       const isPictured = step === side && pictured?.id === neighbor?.id
       const held = isPictured && strip ? strip : bringIn(viewport, neighbor, side)
-      const width = viewport.clientWidth
-      held.follow(neighbor ? -Math.max(-width, Math.min(width, travel)) : -rubberBand(travel))
+      held.follow(neighbor ? -travel : -rubberBand(travel))
     }
 
     const end = (cancelled: boolean): void => {
+      overshoot = 0
       const last = samples.at(-1)
       const first = samples[0]
       const viewport = titleRef.current?.parentElement
