@@ -132,7 +132,15 @@ function SpaceForm({ action, open }: { action: SpaceDialogAction; open: boolean 
       <DialogFooter
         start={
           emoji ? (
-            <Button variant="ghost" type="button" onClick={() => setEmoji(undefined)}>
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={() => {
+                setEmoji(undefined)
+                // This button goes away; focus left on it would fall to the dialog, where Enter saves nothing.
+                document.getElementById(inputId)?.focus()
+              }}
+            >
               {t('sidebar.spaces.useDot', 'Use a dot')}
             </Button>
           ) : null
