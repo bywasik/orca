@@ -21,14 +21,16 @@ export function drawSpacePreview(space: Space, viewport: Element): void {
   }
   const scrollTops = readSpaceView(space.id)?.scrollTops
   const opens = worktreeOpenedWith(space.id)
-  const listFocused = viewport.querySelector(LIST) === document.activeElement
+  const listFocused = viewport.querySelector(LIST)?.contains(document.activeElement)
+  const { scrollTop } = viewport
   peekAtSpace(space.id, () => {
     settleSpaceScroll(space.id, viewport)
     captureSpaceView(space.id, viewport, { scrollTops, opens })
   })
-  // An empty Space has no list, so this one came back as a new element.
-  if (listFocused) {
+  // The rows came back as new elements, and next to an empty Space so did the list.
+  if (listFocused && document.activeElement === document.body) {
     viewport.querySelector<HTMLElement>(LIST)?.focus({ preventScroll: true })
   }
   restoreSpaceScroll(active.id, viewport)
+  viewport.scrollTop = scrollTop
 }

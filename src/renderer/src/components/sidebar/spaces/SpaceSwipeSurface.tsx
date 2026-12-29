@@ -20,9 +20,14 @@ const FLICK_SPEED = 0.5
 const FLICK_DISTANCE = 30
 const SPEED_WINDOW_MS = 80
 
-type Preview = { space: Space; step: 1 | -1; top: number; viewport: HTMLElement }
+type Preview = {
+  space: Space
+  step: 1 | -1
+  top: number
+  bottom: number
+  viewport: HTMLElement
+}
 
-/** Keeps each Space's scroll position and a copy of its rows. */
 function useSpaceViewMemory(
   titleRef: RefObject<HTMLDivElement | null>,
   activeId: string,
@@ -55,14 +60,14 @@ function useSpaceViewMemory(
   }, [on, titleRef])
 }
 
-function PreviewLayer({ space, step, top, viewport }: Preview): React.ReactPortal {
+function PreviewLayer({ space, step, top, bottom, viewport }: Preview): React.ReactPortal {
   return createPortal(
     <div
       inert
       aria-hidden
       data-space-swipe-preview={step === 1 ? 'next' : 'previous'}
-      className="absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden bg-worktree-sidebar"
-      style={{ top }}
+      className="absolute inset-x-0 z-30 flex flex-col overflow-hidden bg-worktree-sidebar"
+      style={{ top, bottom }}
     >
       <SpacePreview key={space.id} space={space} />
     </div>,
@@ -136,14 +141,18 @@ export function SpaceSwipeSurface(): React.JSX.Element | null {
       }
       const titleTop = titleRef.current?.getBoundingClientRect().top ?? 0
       const top = titleTop - viewport.getBoundingClientRect().top + viewport.scrollTop
-      flushSync(() => setPreview(neighbor ? { space: neighbor, step: side, top, viewport } : null))
+      // A short window scrolls all of this, and the preview has to reach its lower edge.
+      const bottom = -viewport.scrollTop
+      flushSync(() =>
+        setPreview(neighbor ? { space: neighbor, step: side, top, bottom, viewport } : null)
+      )
       const current = strip ?? new SpaceStrip(viewport)
       strip = current
       current.hold(side)
       return current
     }
 
-    /** Slides on to the neighbor and changes Space; `speed` is the fingers', in px per ms. */
+    /** `speed` is the fingers', in px per ms. */
     const slideIn = (sliding: SpaceStrip, neighbor: Space, side: 1 | -1, speed: number): void => {
       const width = titleRef.current?.parentElement?.clientWidth ?? 0
       const { duration, started } = sliding.settle(-side * width, -speed)
