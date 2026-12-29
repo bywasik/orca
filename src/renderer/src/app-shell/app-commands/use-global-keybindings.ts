@@ -53,11 +53,7 @@ import type { FloatingWorkspacePanelState } from '@/components/floating-terminal
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { selectFloatingWorkspaceShortcutsActive } from '@/store/slices/keybindings/floating-workspace-shortcuts-selector'
 import { isAgentTerminalPreviewTarget } from '@/components/dashboard/terminal-preview/agent-terminal-preview-target'
-import {
-  canChangeSpaceByShortcut,
-  runSpaceShortcut,
-  showSpaceAt
-} from '@/components/sidebar/spaces/space-switching'
+import { canChangeSpaceByShortcut, showSpaceAt } from '@/components/sidebar/spaces/space-switching'
 import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 
 /** Register window listeners once; each key event reads the latest committed shortcut state through a ref. */
@@ -264,7 +260,7 @@ export function useGlobalKeybindings(args: {
       ) {
         input.preventDefault()
         notifyCapture('sidebar.spaces.selectByIndex')
-        runSpaceShortcut(() => showSpaceAt(spaceIndex))
+        showSpaceAt(spaceIndex)
         return
       }
       const matchAppShortcut = (actionId: KeybindingActionId): boolean =>
