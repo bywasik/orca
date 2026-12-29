@@ -10,7 +10,7 @@ const MAX_SNAPSHOTS = 12
 type ListName = 'projects' | 'bots' | 'threads'
 type ScrollTops = Readonly<Partial<Record<ListName, number>>>
 
-export type SpaceSnapshotView = {
+type SpaceSnapshotView = {
   nodes: readonly HTMLElement[]
   scrollTops: ScrollTops
 }

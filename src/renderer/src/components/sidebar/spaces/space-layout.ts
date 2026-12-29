@@ -26,9 +26,10 @@ type HostedRepo = Pick<Repo, 'id' | 'connectionId' | 'executionHostId'>
 
 /** By the repo's own host, never the server picked in Settings: picking another would lose every key. */
 export function projectSpaceKey(repo: HostedRepo): string {
-  return `project:${getRepoExecutionHostId(repo)}|${repo.id}`
+  return `${PROJECT_KEY_PREFIX}${getRepoExecutionHostId(repo)}|${repo.id}`
 }
 
+const PROJECT_KEY_PREFIX = 'project:'
 const GROUP_KEY_PREFIX = 'group:'
 
 export const groupSpaceKey = (hostId: ExecutionHostId, projectGroupId: string): string =>
@@ -109,6 +110,26 @@ export function moveKeysToSpace(
       return { ...space, keys: space.id === spaceId ? [...kept, ...new Set(saved)] : kept }
     })
   }
+}
+
+/** Orca can move a project to another host and keep its id: from SSH to a server there, or into WSL. */
+export function followProjectHosts(layout: SpaceLayout, repos: readonly HostedRepo[]): SpaceLayout {
+  const listed = new Set(repos.map(projectSpaceKey))
+  let changed = false
+  const follow = (key: string): string => {
+    if (!key.startsWith(PROJECT_KEY_PREFIX) || listed.has(key)) {
+      return key
+    }
+    const id = key.slice(key.indexOf('|') + 1)
+    const [moved, ...others] = repos.filter((repo) => repo.id === id).map(projectSpaceKey)
+    if (!moved || others.length > 0 || claimingSpaceId(layout, moved) !== undefined) {
+      return key
+    }
+    changed = true
+    return moved
+  }
+  const spaces = layout.spaces.map((space) => ({ ...space, keys: space.keys.map(follow) }))
+  return changed ? { spaces } : layout
 }
 
 /** Takes back one move: keys moved again since stay put, and any whose old Space is gone go first. */

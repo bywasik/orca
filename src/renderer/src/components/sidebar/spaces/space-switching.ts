@@ -41,6 +41,7 @@ import { openSpaceFinder } from './space-finder'
 import {
   chatSpaceKey,
   claimingSpaceId,
+  followProjectHosts,
   groupSpaceKey,
   hasSpaces,
   moveKeysToSpace,
@@ -267,7 +268,7 @@ export function showSpaceOfHeader(rowKey: string, repo?: Repo): void {
 }
 
 /** Spaces are the main window's; a project window lists only its own project. */
-export const canChangeSpace = (): boolean => isMainWindow() && hasSpaces(readSpaces().layout)
+const canChangeSpace = (): boolean => isMainWindow() && hasSpaces(readSpaces().layout)
 
 /** Off behind a dialog or on a page that stays, where the workspace would change out of sight. */
 export const canChangeSpaceByShortcut = (): boolean =>
@@ -429,6 +430,7 @@ const FOLLOWED_KEYS = [
 
 export function followWorkspaceSpaces(): () => void {
   let previous = useAppStore.getState()
+  saveSpaces((layout) => followProjectHosts(layout, previous.repos))
   // Bots from before the second Space was made stay where they are.
   takeNewBotKeys(previous, Infinity)
   keepBotsInPlace()
@@ -448,6 +450,9 @@ export function followWorkspaceSpaces(): () => void {
     const spaces = readSpaces()
     if (!hasSpaces(spaces.layout)) {
       return
+    }
+    if (state.repos !== before.repos) {
+      saveSpaces((layout) => followProjectHosts(layout, state.repos))
     }
     join(keysJustAdded(state, before, spaces))
     const reveal = state.pendingRevealWorktree

@@ -7,7 +7,7 @@ export const rubberBand = (travel: number): number =>
   Math.sign(travel) * RUBBER_BAND * (1 - Math.exp(-Math.abs(travel) / 140))
 
 /** Offsets per frame from `from` to `to`, leaving at the fingers' speed (px per ms). */
-export function settleOffsets(from: number, to: number, speed: number): number[] {
+function settleOffsets(from: number, to: number, speed: number): number[] {
   const omega = (2 * Math.PI) / (SPRING_RESPONSE * 1000)
   const start = from - to
   const side = Math.sign(start)
