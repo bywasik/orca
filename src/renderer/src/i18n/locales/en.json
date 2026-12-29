@@ -467,12 +467,11 @@
       "moveTo": "Move to Space",
       "newEllipsis": "New Space…",
       "deleteTitle": "Delete {{name}}?",
-      "deleteDescription": "Its projects and threads move to your first Space. Nothing is removed from disk.",
+      "deleteDescription": "Its projects and threads move to {{space}}. Nothing is removed from disk.",
       "delete": "Delete Space",
       "edit": "Edit Space",
       "new": "New Space",
       "description": "A Space shows only its own projects and threads in the sidebar.",
-      "clearEmoji": "Use a dot instead of an emoji",
       "name": "Space name",
       "create": "Create Space",
       "waiting": "{{name}}: an agent needs you",
@@ -485,7 +484,11 @@
       "search": "Search Spaces",
       "noMatch": "No matching Spaces",
       "needsYou": "Needs you",
-      "paletteLine": "Space"
+      "paletteLine": "Space",
+      "editEllipsis": "Edit Space…",
+      "moveDescription": "Create a Space and move the selection into it.",
+      "useDot": "Use a dot",
+      "moved": "{{name}} moved to {{space}}"
     }
   },
   "app": {

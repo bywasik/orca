@@ -9,7 +9,6 @@ import {
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
-import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import { getProjectGroupSubtreeIds } from '#shared/project/groups/project-groups'
 import type { Repo } from '#shared/repository/repo-types'
 import { getProjectGroupExecutionHostIdForRows } from '#shared/sidebar-list/hosts/host-filtering'
@@ -26,18 +25,21 @@ import {
 } from './space-layout'
 import { openSpaceDialog } from './space-dialog-state'
 import { spaceName } from './space-name'
-import { groupsById, spaceIdOfGroup } from './space-scope'
-import { saveSpaces, useSpaces } from './space-storage'
+import { moveToSpace } from './move-to-space'
+import { spaceIdOfListedGroup } from './space-scope'
+import { useSpaces } from './space-storage'
 import { useDeleteSpace } from './use-delete-space'
 import { SpaceGlyph } from './SpaceGlyph'
 
 /** `keys`: everything the row stands for, which moves together out of `spaceId`. */
 function MoveToSpaceMenu({
   keys,
+  name,
   spaceId,
   label
 }: {
   keys: readonly string[]
+  name: string
   spaceId: string
   label?: string
 }): React.JSX.Element | null {
@@ -57,11 +59,19 @@ function MoveToSpaceMenu({
           <>
             <DropdownMenuRadioGroup
               value={spaceId}
-              onValueChange={(id) => saveSpaces((current) => moveKeysToSpace(current, keys, id))}
+              onValueChange={(id) => {
+                if (id !== spaceId) {
+                  moveToSpace((current) => moveKeysToSpace(current, keys, id), {
+                    keys,
+                    name,
+                    spaceId: id
+                  })
+                }
+              }}
             >
               {layout.spaces.map((space) => (
                 <DropdownMenuRadioItem key={space.id} value={space.id}>
-                  <SpaceGlyph emoji={space.emoji} />
+                  <SpaceGlyph emoji={space.emoji} className="text-muted-foreground" />
                   {spaceName(space, t)}
                 </DropdownMenuRadioItem>
               ))}
@@ -69,7 +79,7 @@ function MoveToSpaceMenu({
             <DropdownMenuSeparator />
           </>
         ) : null}
-        <DropdownMenuItem onSelect={() => openSpaceDialog({ kind: 'new', keys })}>
+        <DropdownMenuItem onSelect={() => openSpaceDialog({ kind: 'new', keys, name })}>
           <Plus className="size-3.5" />
           {t('sidebar.spaces.newEllipsis', 'New Space…')}
         </DropdownMenuItem>
@@ -89,14 +99,16 @@ export function MoveProjectToSpaceMenu({
   return (
     <MoveToSpaceMenu
       keys={repos.map((repo) => projectSpaceKey(repo))}
+      name={repos[0].displayName}
       spaceId={spaceIdOfKey(layout, projectSpaceKey(repos[0]))}
       label={label}
     />
   )
 }
 
+/** Moves what the row shows here; members that another Space lists stay there. */
 export function MoveGroupToSpaceMenu({ groupId }: { groupId: string }): React.JSX.Element | null {
-  const { layout } = useSpaces()
+  const { layout, active } = useSpaces()
   const groups = useAppStoreKey('projectGroups')
   const repos = useAppStoreKey('repos')
   const group = groups.find(({ id }) => id === groupId)
@@ -104,18 +116,23 @@ export function MoveGroupToSpaceMenu({ groupId }: { groupId: string }): React.JS
     return null
   }
   const ids = getProjectGroupSubtreeIds(groups, groupId)
-  const hostIdOf = (member: ProjectGroup) =>
-    getProjectGroupExecutionHostIdForRows(member, LOCAL_EXECUTION_HOST_ID)
   const keys = [
     ...groups
-      .filter(({ id }) => ids.has(id))
-      .map((member) => groupSpaceKey(hostIdOf(member), member.id)),
+      .filter(
+        (member) => ids.has(member.id) && spaceIdOfListedGroup(layout, groups, member) === active.id
+      )
+      .map((member) =>
+        groupSpaceKey(
+          getProjectGroupExecutionHostIdForRows(member, LOCAL_EXECUTION_HOST_ID),
+          member.id
+        )
+      ),
     ...repos
       .filter((repo) => repo.projectGroupId && ids.has(repo.projectGroupId))
       .map((repo) => projectSpaceKey(repo))
+      .filter((key) => spaceIdOfKey(layout, key) === active.id)
   ]
-  const spaceId = spaceIdOfGroup(layout, groupsById(groups), groupId, hostIdOf(group))
-  return <MoveToSpaceMenu keys={keys} spaceId={spaceId} />
+  return <MoveToSpaceMenu keys={keys} name={group.name} spaceId={active.id} />
 }
 
 /** The sidebar options' Space actions, so none needs a right-click on an icon. */
@@ -127,20 +144,23 @@ export function SpaceMenuItems(): React.JSX.Element | null {
     <>
       <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={() => openSpaceDialog({ kind: 'new', keys: [] })}>
-        <GalleryHorizontal />
+        <Plus />
         {t('sidebar.spaces.newEllipsis', 'New Space…')}
       </DropdownMenuItem>
       {hasSpaces(layout) ? (
         <DropdownMenuItem onSelect={() => openSpaceDialog({ kind: 'edit', space: active })}>
           <Pencil />
-          {t('sidebar.spaces.edit', 'Edit Space')}
+          {t('sidebar.spaces.editEllipsis', 'Edit Space…')}
         </DropdownMenuItem>
       ) : null}
       {active.id === DEFAULT_SPACE_ID ? null : (
-        <DropdownMenuItem variant="destructive" onSelect={() => void deleteSpace(active)}>
-          <Trash2 />
-          {t('sidebar.spaces.delete', 'Delete Space')}
-        </DropdownMenuItem>
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={() => void deleteSpace(active)}>
+            <Trash2 />
+            {t('sidebar.spaces.delete', 'Delete Space')}
+          </DropdownMenuItem>
+        </>
       )}
     </>
   ) : null
