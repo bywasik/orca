@@ -8,6 +8,7 @@ import {
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
 import { optionRowClass, OptionRowValue } from './OptionRowValue'
+import { filterIdsOutsideSpace, useReposInSpace } from '../../spaces/space-scope'
 import { SidebarProjectFilterPanel } from './SidebarProjectFilterPanel'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import {
@@ -67,7 +68,10 @@ const SidebarRepositoryFilterSection = React.memo(function SidebarRepositoryFilt
   useUiLanguageRevision()
   const workspaceFilterRepoIds = useAppStoreKey('filterRepoIds')
   const { setFilterRepoIds: setWorkspaceFilterRepoIds } = appStoreActions
-  const allRepos = useUserManagedRepos()
+  const managedRepos = useUserManagedRepos()
+  const reposInSpace = useReposInSpace(managedRepos)
+  // Agents lists every Space.
+  const allRepos = setFilterRepoIdsProp ? managedRepos : reposInSpace
   const repos = useMemo(
     () => (includeHidden ? allRepos : withoutHiddenRepos(allRepos)),
     [allRepos, includeHidden]
@@ -106,7 +110,13 @@ const SidebarRepositoryFilterSection = React.memo(function SidebarRepositoryFilt
     t
   )
 
-  const clearRepos = useCallback(() => setFilterRepoIds([]), [setFilterRepoIds])
+  const clearRepos = useCallback(
+    () =>
+      setFilterRepoIds(
+        setFilterRepoIdsProp ? [] : filterIdsOutsideSpace(filterRepoIds, managedRepos)
+      ),
+    [filterRepoIds, managedRepos, setFilterRepoIds, setFilterRepoIdsProp]
+  )
 
   if (!canFilterRepos) {
     return null

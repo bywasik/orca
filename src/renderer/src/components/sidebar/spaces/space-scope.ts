@@ -185,6 +185,23 @@ export function filterIdsInSpaceOf(
   return filterRepoIds.filter((id) => spaceIds.get(id) === spaceIds.get(repoId))
 }
 
+/** Clearing the filter in one Space keeps what the others had picked. */
+export function filterIdsOutsideSpace(
+  filterRepoIds: readonly string[],
+  repos: readonly Repo[]
+): string[] {
+  const spaces = readSpaces()
+  if (!isScoped(spaces)) {
+    return []
+  }
+  const here = new Set(
+    repos
+      .filter((repo) => spaceIdOfKey(spaces.layout, projectSpaceKey(repo)) === spaces.active.id)
+      .map((repo) => repo.id)
+  )
+  return filterRepoIds.filter((id) => !here.has(id))
+}
+
 export function useSpaceScopedGroups(
   projectGroups: readonly ProjectGroup[],
   repos: readonly Repo[]
