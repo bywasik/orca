@@ -153,9 +153,8 @@ export function MoveBotsToSpaceMenu({
     repos: useAppStoreKey('repos'),
     projects: useAppStoreKey('projects')
   }
-  const bots = [...useBots(), ...useBotGroups()].filter((bot) =>
-    rowKeys.includes(botSidebarEntryKey(bot))
-  )
+  const groups = useBotGroups()
+  const bots = [...useBots(), ...groups].filter((bot) => rowKeys.includes(botSidebarEntryKey(bot)))
   const keys = bots.map(botSpaceKey)
   const movable = bots.every((bot) => spaceKeyOfBot(catalog, bot) === botSpaceKey(bot))
   return movable && keys.length > 0 ? (
@@ -165,7 +164,9 @@ export function MoveBotsToSpaceMenu({
       name={
         bots.length === 1
           ? bots[0].name
-          : t('sidebar.spaces.botCount', '{{count}} bots', { count: bots.length })
+          : groups.some((group) => bots.includes(group))
+            ? t('bots.folders.items', '{{count}} items', { count: bots.length })
+            : t('bots.folders.size', '{{count}} bots', { count: bots.length })
       }
       spaceId={spaceIdOfKey(layout, keys[0])}
     />

@@ -37,8 +37,8 @@ export function useBotSidebarList(
   tabScoped: boolean,
   foldersEnabled: boolean,
   /** Entries only another Space lists, so a folder holding nothing else stays there. */
-  inOtherSpaces: ReadonlySet<string> | null = null,
-  allEntries: readonly BotSidebarSelectionEntry[] = savedEntries
+  inOtherSpaces: ReadonlySet<string> | null,
+  allEntries: readonly BotSidebarSelectionEntry[]
 ) {
   // Compute home & worker statuses once and share across sorting and folded preview.
   const ownershipIndex = useWindowOwnershipIndex()

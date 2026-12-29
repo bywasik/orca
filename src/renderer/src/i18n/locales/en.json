@@ -504,8 +504,7 @@
       "editEllipsis": "Edit Space…",
       "moveDescription": "Create a Space and move the selection into it.",
       "useDot": "Use a dot",
-      "moved": "{{name}} moved to {{space}}",
-      "botCount": "{{count}} bots"
+      "moved": "{{name}} moved to {{space}}"
     }
   },
   "app": {
@@ -35885,7 +35884,9 @@
       "last": "Last decision in this folder",
       "unavailable": "No pending decisions available.",
       "activity": "View activity",
-      "loadFailed": "Could not load pending decisions."
+      "loadFailed": "Could not load pending decisions.",
+      "items": "{{count}} items",
+      "size": "{{count}} bots"
     },
     "offlineSkills": {
       "inWsl": "Skills not loaded from offline WSL projects: {{projects}}. To use them, copy their skill folders into {{bot}}'s own skills in its settings.",

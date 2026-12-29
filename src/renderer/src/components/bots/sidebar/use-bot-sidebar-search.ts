@@ -63,14 +63,14 @@ type SearchableEntry =
 export function useBotSidebarSearch({
   listRef,
   savedEntries,
-  allEntries = savedEntries,
+  allEntries,
   onOpenBot,
   enabled = true
 }: {
   listRef: React.RefObject<HTMLDivElement | null>
   savedEntries: readonly SearchableEntry[]
   /** With the bots of other Spaces, whose rows are only out of sight. */
-  allEntries?: readonly SearchableEntry[]
+  allEntries: readonly SearchableEntry[]
   onOpenBot: () => void
   enabled?: boolean
 }): BotSidebarSearchState {
