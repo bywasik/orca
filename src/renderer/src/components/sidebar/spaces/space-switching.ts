@@ -36,7 +36,7 @@ import { sleepingAgentRecordIndex } from '@/store/terminals/sleep/sleeping-agent
 import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { getPublishedVisibleWorktreeShortcutTargets } from '../worktree-list/listing/visible-worktrees'
-import { takeNewBotKeys } from './space-bots'
+import { takeBotsWithoutProject, takeNewBotKeys } from './space-bots'
 import {
   chatSpaceKey,
   claimingSpaceId,
@@ -318,9 +318,28 @@ function join(added: readonly AddedKey[]): void {
   }
 }
 
+/** Losing its project changes what places a bot, not where the user looks for it. */
+function keepBotsInPlace(): void {
+  const kept = takeBotsWithoutProject(useAppStore.getState())
+  if (kept.length > 0) {
+    saveSpaces((layout) =>
+      kept.reduce(
+        (next, { key, projectKey }) =>
+          moveKeysToSpace(next, [key], spaceIdOfKey(layout, projectKey)),
+        layout
+      )
+    )
+  }
+}
+
 function joinNewBots(): void {
   const spaceId = readSpaces().active.id
   join(takeNewBotKeys(useAppStore.getState(), justAddedSince()).map((key) => ({ key, spaceId })))
+}
+
+function placeBots(): void {
+  keepBotsInPlace()
+  joinNewBots()
 }
 
 /** What was just created joins the Space on screen, or it would vanish as soon as it was added. */
@@ -401,6 +420,7 @@ const FOLLOWED_KEYS = [
   'activeWorktreeId',
   'activeWorkspaceExecutionHostId',
   'repos',
+  'projects',
   'projectGroups',
   'folderWorkspaces',
   'pendingRevealWorktree'
@@ -411,7 +431,8 @@ export function followWorkspaceSpaces(): () => void {
   let previous = useAppStore.getState()
   // Bots from before the second Space was made stay where they are.
   takeNewBotKeys(previous, Infinity)
-  const stopBots = subscribeToBotChanges(joinNewBots)
+  keepBotsInPlace()
+  const stopBots = subscribeToBotChanges(placeBots)
   const stopGroups = subscribeToBotGroupChanges(joinNewBots)
   const unscope = scopeProjectFilter(filterIdsInSpaceOf)
   const unsubscribe = subscribeAppStoreKeys(FOLLOWED_KEYS, () => {
@@ -420,6 +441,9 @@ export function followWorkspaceSpaces(): () => void {
     previous = state
     if (selectFolderWorkspaces(state) !== selectFolderWorkspaces(before)) {
       joinNewBots()
+    }
+    if (state.repos !== before.repos || state.projects !== before.projects) {
+      keepBotsInPlace()
     }
     const spaces = readSpaces()
     if (!hasSpaces(spaces.layout)) {

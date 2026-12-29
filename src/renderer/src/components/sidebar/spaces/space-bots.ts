@@ -115,6 +115,23 @@ export function useSpaceBotFilter(enabled: boolean): ((bot: SpaceBot) => boolean
   return on ? isListed : null
 }
 
+const projectKeys = new Map<string, string>()
+
+/** Each bot whose project was just unset or removed, with the key that placed it until now. */
+export function takeBotsWithoutProject(state: AppState): { key: string; projectKey: string }[] {
+  return readBots().flatMap((bot) => {
+    const key = botSpaceKey(bot)
+    const placedBy = spaceKeyOfBot(state, bot)
+    const projectKey = projectKeys.get(key)
+    if (placedBy !== key) {
+      projectKeys.set(key, placedBy)
+      return []
+    }
+    projectKeys.delete(key)
+    return projectKey ? [{ key, projectKey }] : []
+  })
+}
+
 const settled = new Set<string>()
 
 /** Reports each new bot or group once; only a home dates a group, so one without waits. */
