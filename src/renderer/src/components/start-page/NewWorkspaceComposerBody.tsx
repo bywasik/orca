@@ -28,6 +28,7 @@ import {
 } from '../new-workspace/composer/composer-lazy-dialogs'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useFirstRepoIdInSpace } from '@/components/sidebar/spaces/space-scope'
+import { useHeadingSpaceId } from '@/components/sidebar/spaces/space-slide'
 import NewWorkspaceComposerCard from '@/components/new-workspace/composer/NewWorkspaceComposerCard'
 import { restoreAgentSettingsInvoker } from '@/components/agent/restore-agent-settings-invoker'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
@@ -270,7 +271,8 @@ export function NewWorkspaceComposerBody(props: ComposerBodyProps): React.JSX.El
   const { modalData, onClose, isSubmissionCancelled, isInFront, renderPage, taskBox } = props
   const t = useTranslate()
   const [preparingWorkspace, setPreparingWorkspace] = useState(!taskBox)
-  const firstRepoId = useFirstRepoIdInSpace()
+  // The page can open while the list still slides to the next Space.
+  const firstRepoId = useFirstRepoIdInSpace(useHeadingSpaceId())
   const composer = useComposerState({
     // The most recent project can be in another Space.
     preferRecentProject:

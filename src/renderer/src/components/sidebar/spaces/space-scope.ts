@@ -148,23 +148,27 @@ export function useReposHiddenOutsideSpace(repos: readonly Repo[]): readonly Rep
   return useMemo(() => spaceScopedRepos(repos, spaces), [repos, spaces])
 }
 
-export function useReposInSpace(repos: readonly Repo[]): readonly Repo[] {
+export function useReposInSpace(
+  repos: readonly Repo[],
+  spaceId: string | null = null
+): readonly Repo[] {
   const spaces = useSpaces()
   return useMemo(
     () =>
       isScoped(spaces)
         ? repos.filter(
-            (repo) => spaceIdOfKey(spaces.layout, projectSpaceKey(repo)) === spaces.active.id
+            (repo) =>
+              spaceIdOfKey(spaces.layout, projectSpaceKey(repo)) === (spaceId ?? spaces.active.id)
           )
         : repos,
-    [repos, spaces]
+    [repos, spaceId, spaces]
   )
 }
 
 /** Where a new workspace starts with nothing open. Null in an empty Space; without Spaces, Orca picks. */
-export function useFirstRepoIdInSpace(): string | null | undefined {
+export function useFirstRepoIdInSpace(spaceId: string | null): string | null | undefined {
   const spaces = useSpaces()
-  const listed = useReposInSpace(useAppStoreKey('repos'))
+  const listed = useReposInSpace(useAppStoreKey('repos'), spaceId)
   return isScoped(spaces)
     ? (getNewWorkspaceDialogEligibleRepos(listed).find((repo) => !isRepoHiddenFromProjects(repo))
         ?.id ?? null)
