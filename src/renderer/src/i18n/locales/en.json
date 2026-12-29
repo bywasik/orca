@@ -488,7 +488,8 @@
       "editEllipsis": "Edit Space…",
       "moveDescription": "Create a Space and move the selection into it.",
       "useDot": "Use a dot",
-      "moved": "{{name}} moved to {{space}}"
+      "moved": "{{name}} moved to {{space}}",
+      "botCount": "{{count}} bots"
     }
   },
   "app": {

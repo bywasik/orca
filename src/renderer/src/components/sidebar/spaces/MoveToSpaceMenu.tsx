@@ -149,6 +149,7 @@ export function MoveBotsToSpaceMenu({
 }: {
   rowKeys: readonly string[]
 }): React.JSX.Element | null {
+  const t = useTranslate()
   const { layout } = useSpaces()
   const catalog = {
     repos: useAppStoreKey('repos'),
@@ -160,7 +161,16 @@ export function MoveBotsToSpaceMenu({
   const keys = bots.map(botSpaceKey)
   const movable = bots.every((bot) => spaceKeyOfBot(catalog, bot) === botSpaceKey(bot))
   return movable && keys.length > 0 ? (
-    <MoveToSpaceMenu context keys={keys} spaceId={spaceIdOfKey(layout, keys[0])} />
+    <MoveToSpaceMenu
+      context
+      keys={keys}
+      name={
+        bots.length === 1
+          ? bots[0].name
+          : t('sidebar.spaces.botCount', '{{count}} bots', { count: bots.length })
+      }
+      spaceId={spaceIdOfKey(layout, keys[0])}
+    />
   ) : null
 }
 
