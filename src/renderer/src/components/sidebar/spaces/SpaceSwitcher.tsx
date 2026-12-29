@@ -5,6 +5,7 @@ import { useCreateRowScroller } from '@/components/tab-bar/create-menu/use-creat
 import { getTabStripScrollMaskClassName } from '@/components/tab-bar/strip/tab-strip-scroll-metrics'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useIsolatedStatusAnnouncement } from '@/hooks/use-status-announcement'
+import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
@@ -18,13 +19,29 @@ import { SpaceGlyph } from './SpaceGlyph'
 import { SpaceFinder } from './SpaceFinder'
 import { useWaitingSpaces } from './use-waiting-spaces'
 
+/** In a long row, icons further than this from the current one step back. */
+const NEAR_ICONS = 2
+
+function centerIcon(row: HTMLElement | null, index: number): void {
+  const icon = row?.children.item(index)?.getBoundingClientRect()
+  if (row && icon) {
+    const box = row.getBoundingClientRect()
+    row.scrollBy({
+      left: icon.left + icon.width / 2 - (box.left + box.width / 2),
+      behavior: motionSafeScrollBehavior()
+    })
+  }
+}
+
 function SpaceButton({
   space,
   active,
+  far,
   waiting
 }: {
   space: Space
   active: boolean
+  far: boolean
   waiting: boolean
 }): React.JSX.Element {
   const t = useTranslate()
@@ -41,10 +58,11 @@ function SpaceButton({
             aria-label={label}
             aria-current={active ? 'true' : undefined}
             className={cn(
-              'relative flex size-6 min-w-4 shrink cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors after:absolute after:inset-y-0 after:-inset-x-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+              'relative flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-[color,background-color,opacity] after:absolute after:inset-y-0 after:-inset-x-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
               active
                 ? 'bg-worktree-sidebar-foreground/10'
-                : 'hover:bg-worktree-sidebar-foreground/6 hover:text-foreground'
+                : 'hover:bg-worktree-sidebar-foreground/6 hover:text-foreground',
+              far && 'opacity-40 group-hover/spaces:opacity-100 focus-visible:opacity-100'
             )}
             onClick={() => slideToSpace(space.id)}
             onKeyDown={openKeyboardContextMenu}
@@ -78,9 +96,16 @@ function SpaceBar({ layout, active, peeking }: SpaceSnapshot): React.JSX.Element
   const t = useTranslate()
   const waiting = useWaitingSpaces(layout)
   const currentId = useHeadingSpaceId() ?? active.id
-  const { attachScroller, overflow, revealIcon } = useCreateRowScroller()
+  const { attachScroller, overflow, revealIcon, scrollerRef } = useCreateRowScroller()
   const currentIndex = layout.spaces.findIndex((space) => space.id === currentId)
-  const reveal = useEffectEvent(revealIcon)
+  const reveal = useEffectEvent((index: number) => {
+    // Icons stay put under the pointer, so a second click lands where it was aimed.
+    if (scrollerRef.current?.matches(':hover')) {
+      revealIcon(index)
+    } else {
+      centerIcon(scrollerRef.current, index)
+    }
+  })
   useEffect(() => {
     if (!peeking) {
       reveal(currentIndex)
@@ -105,27 +130,33 @@ function SpaceBar({ layout, active, peeking }: SpaceSnapshot): React.JSX.Element
     <nav aria-label={t('sidebar.spaces.label', 'Spaces')} className="mx-2 flex items-center gap-1">
       <div
         ref={attachScroller}
+        onPointerLeave={() => centerIcon(scrollerRef.current, currentIndex)}
         // A swipe over a row that scrolls moves the row, even past its end, not the Space.
         data-orca-history-swipe-ignore={overflow.hasOverflow ? '' : undefined}
         className={cn(
-          'flex min-w-0 flex-1 scroll-px-8 items-center justify-center-safe gap-1 overflow-x-auto px-0.5 py-1 scrollbar-none',
+          'group/spaces flex min-w-0 flex-1 scroll-px-8 items-center justify-center-safe gap-1 overflow-x-auto px-0.5 py-1 scrollbar-none',
           getTabStripScrollMaskClassName(overflow)
         )}
       >
-        {layout.spaces.map((space) => {
+        {layout.spaces.map((space, index) => {
           const waits = space.id !== currentId && waiting.has(space.id)
           return (
             <div
               key={space.id}
               className={cn(
-                'flex min-w-4',
+                'flex shrink-0',
                 // One that waits stays in sight, clear of the fade, when its place is scrolled away.
                 waits && 'sticky z-10 bg-worktree-sidebar',
                 waits && (overflow.canScrollStart ? 'left-6' : 'left-0'),
                 waits && (overflow.canScrollEnd ? 'right-6' : 'right-0')
               )}
             >
-              <SpaceButton space={space} active={space.id === currentId} waiting={waits} />
+              <SpaceButton
+                space={space}
+                active={space.id === currentId}
+                far={overflow.hasOverflow && !waits && Math.abs(index - currentIndex) > NEAR_ICONS}
+                waiting={waits}
+              />
             </div>
           )
         })}
