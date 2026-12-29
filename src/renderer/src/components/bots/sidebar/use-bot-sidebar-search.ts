@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { openBotGroup, selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import { routeWorkspaceSelectionToOwner } from '@/lib/workspace/ownership/window-ownership-client'
 import { isBotHomeOpenableHere } from '@/lib/workspace/ownership/route-bot-open'
+import { useSpaces } from '@/components/sidebar/spaces/space-storage'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
@@ -115,17 +116,20 @@ export function useBotSidebarSearch({
   const hasBots = useMemo(() => savedEntries.some((entry) => entry.kind === 'bot'), [savedEntries])
   const [hadEntries, setHadEntries] = useState(hasEntries)
   const [hadBots, setHadBots] = useState(hasBots)
-  if (hadEntries !== hasEntries || hadBots !== hasBots) {
+  // Drawing a Space without bots for a picture must not end the search in this one.
+  const { peeking } = useSpaces()
+  if (!peeking && (hadEntries !== hasEntries || hadBots !== hasBots)) {
     setHadEntries(hasEntries)
     setHadBots(hasBots)
     if (!hasEntries || (hadBots && !hasBots)) {
       setOpen(false)
     }
   }
-  if (!enabled && open) {
+  if (!peeking && !enabled && open) {
     setOpen(false)
   }
   if (
+    !peeking &&
     focusRequest &&
     (!enabled || !savedEntries.some((entry) => entry.id === focusRequest.entryId))
   ) {
@@ -133,10 +137,10 @@ export function useBotSidebarSearch({
   }
   // In the same commit, so no result still opening can act once the search has gone.
   useLayoutEffect(() => {
-    if (!enabled || !hasEntries || !hasBots) {
+    if (!peeking && (!enabled || !hasEntries || !hasBots)) {
       invalidate()
     }
-  }, [enabled, hasEntries, hasBots, invalidate])
+  }, [peeking, enabled, hasEntries, hasBots, invalidate])
 
   const complete = useCallback(
     (entryId: string): void => {
