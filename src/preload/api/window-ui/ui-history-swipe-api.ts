@@ -12,7 +12,6 @@ export type HistorySwipeUiApi = {
   onHistorySwipe: (callback: (indicator: HistorySwipeIndicatorState | null) => void) => () => void
   /** Reports whether Orca app history can navigate back/forward so main avoids locking unavailable swipes. */
   setHistorySwipeAvailability: (availability: HistorySwipeAvailability) => void
-  /** A swipe over the sidebar that changes Space. */
   onSpaceSwipe: (callback: (update: SpaceSwipeUpdate) => void) => () => void
 }
 

@@ -25,7 +25,6 @@ import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-rec
 import { botSpaceKey, hasSpaces, projectSpaceKey, spaceIdOfKey } from './space-layout'
 import { useSpaces } from './space-storage'
 
-/** A bot, or a group chat, which has no project. */
 export type SpaceBot = { hostId: ExecutionHostId; id: string; projectId?: string | null }
 export type SpaceBotCatalog = Pick<AppState, 'repos' | 'projects'>
 
@@ -99,7 +98,6 @@ export function spaceBotOfWorkspace(
   return matchOwner(bots, workspace) ?? 'missing'
 }
 
-/** Tells which bots and groups the active Space lists; null while every one is listed. */
 export function useSpaceBotFilter(enabled: boolean): ((bot: SpaceBot) => boolean) | null {
   const { layout, active } = useSpaces()
   const on = enabled && hasSpaces(layout) && isMainWindow()
@@ -117,7 +115,6 @@ export function useSpaceBotFilter(enabled: boolean): ((bot: SpaceBot) => boolean
 
 const projectKeys = new Map<string, string>()
 
-/** Each bot whose project was just unset or removed, with the key that placed it until now. */
 export function takeBotsWithoutProject(state: AppState): { key: string; projectKey: string }[] {
   return readBots().flatMap((bot) => {
     const key = botSpaceKey(bot)

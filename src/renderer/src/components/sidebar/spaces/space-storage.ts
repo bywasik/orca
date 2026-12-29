@@ -24,7 +24,6 @@ export type SpaceSnapshot = {
   peeking: boolean
 }
 
-/** Stands in for the saved Space while `peekAtSpace` draws another. */
 let peekedId: string | null = null
 
 /** Browser tabs share one storage, so the saved id only says where a window starts. */
@@ -109,7 +108,6 @@ const beforeChange = createListenerSet()
 /** Runs while the outgoing Space is still on screen. */
 export const beforeSpaceChange = beforeChange.subscribe
 
-/** Renders another Space for `look` and puts this one back before the browser can paint. */
 export function peekAtSpace(id: string, look: () => void): void {
   if (peekedId !== null) {
     return

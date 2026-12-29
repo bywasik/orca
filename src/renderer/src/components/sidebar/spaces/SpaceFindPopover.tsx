@@ -19,7 +19,6 @@ import { useSpaces } from './space-storage'
 import { SpaceGlyph } from './SpaceGlyph'
 import { useWaitingSpaces } from './use-waiting-spaces'
 
-/** The list of every Space, with a button for it once the row is too long to show them all. */
 export function SpaceFinder(): React.JSX.Element | null {
   const { layout } = useSpaces()
   return hasSpaces(layout) ? <SpaceFindPopover /> : null

@@ -4,7 +4,6 @@ import { createListenerSet } from '#shared/collections/listener-set'
 let open: (() => void) | null = null
 let wanted = false
 
-/** The list on screen offers itself, so a shortcut can open it. */
 export function offerSpaceFinder(show: () => void): () => void {
   open = show
   if (wanted) {
@@ -34,5 +33,4 @@ export function setSpaceRowCrowded(next: boolean): void {
   }
 }
 
-/** Whether the row of icons is too long to show every Space at once. */
 export const useSpaceRowCrowded = (): boolean => useSyncExternalStore(subscribe, () => crowded)

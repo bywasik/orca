@@ -3,7 +3,6 @@ const FRAME_MS = 1000 / 60
 const MAX_SETTLE_MS = 420
 const RUBBER_BAND = 36
 
-/** How far the list gives when no Space lies that way: easy at first, then firm. */
 export const rubberBand = (travel: number): number =>
   Math.sign(travel) * RUBBER_BAND * (1 - Math.exp(-Math.abs(travel) / 140))
 
@@ -41,7 +40,6 @@ export class SpaceStrip {
 
   constructor(private readonly viewport: HTMLElement) {}
 
-  /** Takes the rows and preview now in the viewport; `step` is the side the preview waits on. */
   hold(step: 1 | -1): void {
     this.drop()
     const width = this.viewport.clientWidth

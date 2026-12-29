@@ -24,7 +24,6 @@ function goToSpace(id: string): void {
   })
 }
 
-/** Spaces in Cmd+J, for a typed query only; typing "space" lists them all. */
 export function useSpacePaletteSource({
   query,
   visible

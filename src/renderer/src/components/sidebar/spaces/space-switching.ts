@@ -37,6 +37,7 @@ import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { getPublishedVisibleWorktreeShortcutTargets } from '../worktree-list/listing/visible-worktrees'
 import { takeBotsWithoutProject, takeNewBotKeys } from './space-bots'
+import { openSpaceFinder } from './space-finder'
 import {
   chatSpaceKey,
   claimingSpaceId,
@@ -110,7 +111,6 @@ type SpaceChange = {
   showList: () => boolean
 }
 
-/** Where a slide is heading, until its list shows or something newer replaces it. */
 let underway: { spaceId: string; onReplaced?: () => void } | null = null
 let openingPlace = false
 
@@ -146,6 +146,8 @@ export function startSpaceChange(spaceId: string, onReplaced?: () => void): Spac
       }
     }
   }
+  state.setSidebarBody('workspaces')
+  state.setSidebarOpen(true)
   const change = { spaceId, onReplaced }
   replaceUnderway(change)
   return {
@@ -248,7 +250,6 @@ export function showNeighborSpace(step: 1 | -1): void {
   }
 }
 
-/** Search can name a project or group the Space on screen does not list. */
 export function showSpaceOfHeader(rowKey: string, repo?: Repo): void {
   const { layout } = readSpaces()
   if (!canChangeSpace()) {
@@ -274,11 +275,11 @@ export const canChangeSpaceByShortcut = (): boolean =>
   ['terminal', ...PAGES_LEFT].includes(useAppStore.getState().activeView) &&
   !isModalBackdropShown()
 
-/** Shows a hidden sidebar first, so the user sees which Space the shortcut picked. */
-export function runSpaceShortcut(run: () => void): void {
-  if (!showWorkspaceListThen(railStore(), run)) {
+/** The list of Spaces hangs from the sidebar, so that shows first. */
+export function findSpace(): void {
+  if (!showWorkspaceListThen(railStore(), openSpaceFinder)) {
     useAppStore.getState().setSidebarOpen(true)
-    run()
+    openSpaceFinder()
   }
 }
 
@@ -426,7 +427,6 @@ const FOLLOWED_KEYS = [
   'pendingRevealWorktree'
 ] as const
 
-/** Keeps the sidebar on the Space of whatever the user opens, from search, a notification or Back. */
 export function followWorkspaceSpaces(): () => void {
   let previous = useAppStore.getState()
   // Bots from before the second Space was made stay where they are.

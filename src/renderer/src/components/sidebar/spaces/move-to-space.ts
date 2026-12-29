@@ -1,14 +1,50 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import { claimingSpaceId, EMPTY_SPACE_LAYOUT, undoMove, type SpaceLayout } from './space-layout'
+import { useAppStore } from '@/store'
+import {
+  claimingSpaceId,
+  EMPTY_SPACE_LAYOUT,
+  projectSpaceKey,
+  spaceIdOfKey,
+  undoMove,
+  type SpaceLayout
+} from './space-layout'
 import { spaceName } from './space-name'
-import { saveSpaces } from './space-storage'
+import { readSpaces, saveSpaces } from './space-storage'
 
-/** For rows the user moves out of sight: says where they went and offers the way back. */
-export function moveToSpace(
-  edit: (layout: SpaceLayout) => SpaceLayout,
-  { keys, name, spaceId }: { keys: readonly string[]; name: string; spaceId: string }
-): boolean {
+const spaceIdsByRepo = (layout: SpaceLayout): ReadonlyMap<string, string> =>
+  new Map(
+    useAppStore
+      .getState()
+      .repos.map((repo) => [repo.id, spaceIdOfKey(layout, projectSpaceKey(repo))])
+  )
+
+/** A filter that came along would hide the rest of a Space that had none. Returns the way back. */
+function leaveFilterBehind(before: SpaceLayout, after: SpaceLayout): () => void {
+  const was = spaceIdsByRepo(before)
+  const now = spaceIdsByRepo(after)
+  const { filterRepoIds, setFilterRepoIds } = useAppStore.getState()
+  const stayed = filterRepoIds.filter((id) => was.get(id) === now.get(id))
+  const filtered = new Set(stayed.map((id) => now.get(id)))
+  const kept = filterRepoIds.filter((id) => stayed.includes(id) || filtered.has(now.get(id)))
+  if (kept.length < filterRepoIds.length) {
+    setFilterRepoIds(kept)
+  }
+  return () => {
+    const back = spaceIdsByRepo(readSpaces().layout)
+    const current = useAppStore.getState().filterRepoIds
+    const returned = filterRepoIds.filter(
+      (id) => !kept.includes(id) && !current.includes(id) && back.get(id) === was.get(id)
+    )
+    if (returned.length > 0) {
+      setFilterRepoIds([...current, ...returned])
+    }
+  }
+}
+
+export function saveMove(
+  edit: (layout: SpaceLayout) => SpaceLayout
+): { before: SpaceLayout; after: SpaceLayout; restoreFilter: () => void } | null {
   let before = EMPTY_SPACE_LAYOUT
   let after = EMPTY_SPACE_LAYOUT
   const saved = saveSpaces((layout) => {
@@ -16,12 +52,20 @@ export function moveToSpace(
     after = edit(layout)
     return after
   })
+  return saved ? { before, after, restoreFilter: leaveFilterBehind(before, after) } : null
+}
+
+export function moveToSpace(
+  edit: (layout: SpaceLayout) => SpaceLayout,
+  { keys, name, spaceId }: { keys: readonly string[]; name: string; spaceId: string }
+): boolean {
+  const move = saveMove(edit)
+  if (!move) {
+    return false
+  }
+  const { before, after, restoreFilter } = move
   const target = after.spaces.find((space) => space.id === spaceId)
-  if (
-    saved &&
-    target &&
-    keys.some((key) => claimingSpaceId(before, key) !== claimingSpaceId(after, key))
-  ) {
+  if (target && keys.some((key) => claimingSpaceId(before, key) !== claimingSpaceId(after, key))) {
     toast.success(
       translate('sidebar.spaces.moved', '{{name}} moved to {{space}}', {
         name,
@@ -30,10 +74,14 @@ export function moveToSpace(
       {
         action: {
           label: translate('common.undo', 'Undo'),
-          onClick: () => saveSpaces((layout) => undoMove(layout, keys, before, after))
+          onClick: () => {
+            if (saveSpaces((layout) => undoMove(layout, keys, before, after))) {
+              restoreFilter()
+            }
+          }
         }
       }
     )
   }
-  return saved
+  return true
 }

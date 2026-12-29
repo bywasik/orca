@@ -80,7 +80,7 @@ export function SidebarWorktreeListEmptyState({
                 : emptySpace
                   ? t(
                       'sidebar.spaces.empty',
-                      "No projects in this Space yet. Add one, or use Move to Space in a project's menu."
+                      'No projects in this Space. To move one here, open its menu in another Space.'
                     )
                   : t('auto.components.sidebar.WorktreeList.b7acbf038b', 'No workspaces found')}
             </span>

@@ -34,7 +34,6 @@ const GROUP_KEY_PREFIX = 'group:'
 export const groupSpaceKey = (hostId: ExecutionHostId, projectGroupId: string): string =>
   `${GROUP_KEY_PREFIX}${hostId}|${projectGroupId}`
 
-/** A chat started without a project belongs to the Space it was started in. */
 export const chatSpaceKey = (hostId: ExecutionHostId, folderWorkspaceId: string): string =>
   `chat:${hostId}|${folderWorkspaceId}`
 

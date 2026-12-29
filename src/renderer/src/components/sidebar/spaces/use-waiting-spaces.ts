@@ -12,7 +12,6 @@ import { spaceKeyOfBot, useBotLists } from './space-bots'
 import { botSpaceKey, spaceIdOfKey, type SpaceLayout } from './space-layout'
 import { spaceIdOfWorkspace } from './space-scope'
 
-/** Keys of the bots with an item or a prompt for the user, as their rows show it. */
 const readAskingBots = (): string =>
   readBots()
     .filter((bot) => (readBotItemsNeedingOwner(bot) ?? 0) > 0 || readBotPairedServerAsk(bot))
