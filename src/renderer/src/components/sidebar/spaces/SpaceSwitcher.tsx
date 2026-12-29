@@ -1,14 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { openKeyboardContextMenu } from '@/components/right-sidebar/activity-bar/activity-bar-buttons'
 import { selectAppRailVisible } from '@/components/app-rail/app-rail-layout'
-import { Button } from '@/components/ui/button'
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger
-} from '@/components/ui/context-menu'
 import { useCreateRowScroller } from '@/components/tab-bar/create-menu/use-create-row-scroller'
 import { getTabStripScrollMaskClassName } from '@/components/tab-bar/strip/tab-strip-scroll-metrics'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -16,15 +8,14 @@ import { useIsolatedStatusAnnouncement } from '@/hooks/use-status-announcement'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
-import { DEFAULT_SPACE_ID, hasSpaces, type Space } from './space-layout'
-import { openSpaceDialog } from './space-dialog-state'
+import { hasSpaces, type Space } from './space-layout'
 import { spaceName } from './space-name'
 import { useSpaces, type SpaceSnapshot } from './space-storage'
 import { setSpaceRowCrowded } from './space-finder'
 import { slideToSpace, useHeadingSpaceId } from './space-slide'
+import { SpaceContextMenu } from './SpaceContextMenu'
 import { SpaceGlyph } from './SpaceGlyph'
 import { SpaceFinder } from './SpaceFindPopover'
-import { useDeleteSpace } from './use-delete-space'
 import { useWaitingSpaces } from './use-waiting-spaces'
 
 function SpaceButton({
@@ -37,64 +28,49 @@ function SpaceButton({
   waiting: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const deleteSpace = useDeleteSpace()
   const name = spaceName(space, t)
   const label = waiting
     ? t('sidebar.spaces.waiting', '{{name}}: an agent needs you', { name })
     : name
   return (
-    <ContextMenu>
-      <Tooltip>
+    <Tooltip>
+      <SpaceContextMenu space={space}>
         <TooltipTrigger asChild>
-          <ContextMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost-muted"
-              size="icon-xs"
-              aria-label={label}
-              aria-current={active ? 'true' : undefined}
-              className="relative min-w-4 shrink after:absolute after:inset-y-0 after:-inset-x-0.5"
-              onClick={() => slideToSpace(space.id)}
-              onKeyDown={openKeyboardContextMenu}
-            >
-              <SpaceGlyph
-                emoji={space.emoji}
-                className={cn(
-                  active
-                    ? 'text-foreground'
-                    : space.emoji && 'opacity-55 grayscale dark:opacity-75 dark:brightness-150'
-                )}
+          <button
+            type="button"
+            aria-label={label}
+            aria-current={active ? 'true' : undefined}
+            className={cn(
+              'relative flex size-6 min-w-4 shrink cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors after:absolute after:inset-y-0 after:-inset-x-0.5 focus-visible:ring-[3px] focus-visible:ring-ring/50',
+              active
+                ? 'bg-worktree-sidebar-foreground/10'
+                : 'hover:bg-worktree-sidebar-foreground/6 hover:text-foreground'
+            )}
+            onClick={() => slideToSpace(space.id)}
+            onKeyDown={openKeyboardContextMenu}
+          >
+            <SpaceGlyph
+              emoji={space.emoji}
+              className={cn(
+                active
+                  ? 'text-foreground'
+                  : space.emoji &&
+                      'opacity-70 brightness-60 grayscale dark:opacity-75 dark:brightness-150'
+              )}
+            />
+            {waiting ? (
+              <span
+                aria-hidden
+                className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-agent-question"
               />
-              {waiting ? (
-                <span
-                  aria-hidden
-                  className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-agent-question"
-                />
-              ) : null}
-            </Button>
-          </ContextMenuTrigger>
+            ) : null}
+          </button>
         </TooltipTrigger>
-        <TooltipContent side="top" sideOffset={4}>
-          {label}
-        </TooltipContent>
-      </Tooltip>
-      <ContextMenuContent>
-        <ContextMenuItem onSelect={() => openSpaceDialog({ kind: 'edit', space })}>
-          <Pencil />
-          {t('sidebar.spaces.edit', 'Edit Space')}
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={() => openSpaceDialog({ kind: 'new', keys: [] })}>
-          <Plus />
-          {t('sidebar.spaces.newEllipsis', 'New Space…')}
-        </ContextMenuItem>
-        {space.id === DEFAULT_SPACE_ID ? null : (
-          <ContextMenuItem variant="destructive" onSelect={() => void deleteSpace(space)}>
-            <Trash2 />
-            {t('sidebar.spaces.delete', 'Delete Space')}
-          </ContextMenuItem>
-        )}
-      </ContextMenuContent>
-    </ContextMenu>
+      </SpaceContextMenu>
+      <TooltipContent side="top" sideOffset={4}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
   )
 }
 

@@ -10,6 +10,7 @@ import { beforeSpaceChange, readSpaces, useSpaces } from './space-storage'
 import { rubberBand, SpaceStrip } from './space-swipe-motion'
 import { showNeighborSpace, showSpace, startSpaceChange } from './space-switching'
 import { captureSpaceView, restoreSpaceScroll } from './space-view-snapshots'
+import { SpaceContextMenu } from './SpaceContextMenu'
 import { SpacePreview } from './SpacePreview'
 import { SpaceTitle } from './SpaceTitle'
 import './space-swipe.css'
@@ -52,6 +53,22 @@ function useSpaceViewMemory(
       }
     })
   }, [on, titleRef])
+}
+
+function PreviewLayer({ space, step, top, viewport }: Preview): React.ReactPortal {
+  return createPortal(
+    <div
+      inert
+      aria-hidden
+      data-space-swipe-preview={step === 1 ? 'next' : 'previous'}
+      className="absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden bg-worktree-sidebar"
+      style={{ top }}
+    >
+      <SpacePreview key={space.id} space={space} />
+    </div>,
+    // Last in the viewport, so a query for the list finds the live one before its copy.
+    viewport
+  )
 }
 
 export function SpaceSwipeSurface(): React.JSX.Element | null {
@@ -262,24 +279,12 @@ export function SpaceSwipeSurface(): React.JSX.Element | null {
   }
   return (
     <>
-      <div ref={titleRef} className="shrink-0">
-        <SpaceTitle space={active} />
-      </div>
-      {preview
-        ? createPortal(
-            <div
-              inert
-              aria-hidden
-              data-space-swipe-preview={preview.step === 1 ? 'next' : 'previous'}
-              className="absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden bg-worktree-sidebar"
-              style={{ top: preview.top }}
-            >
-              <SpacePreview key={preview.space.id} space={preview.space} />
-            </div>,
-            // Last in the viewport, so a query for the list finds the live one before its copy.
-            preview.viewport
-          )
-        : null}
+      <SpaceContextMenu space={active}>
+        <div ref={titleRef} className="shrink-0">
+          <SpaceTitle space={active} />
+        </div>
+      </SpaceContextMenu>
+      {preview ? <PreviewLayer {...preview} /> : null}
     </>
   )
 }
