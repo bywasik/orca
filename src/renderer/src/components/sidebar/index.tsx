@@ -39,7 +39,7 @@ import { UnkeptTerminalsBanner } from '../maintenance/terminal-daemon/UnkeptTerm
 import { WslSidebarAskSlot } from '../wsl-move/WslSidebarAskSlot'
 import { SidebarBotsSplit, SidebarProjectsListSlot } from './SidebarBotsSplit'
 import { SidebarContentViewport } from './SidebarContentViewport'
-import { SpaceDialogHost } from './spaces/SpaceDialog'
+import { SpaceDialogHost } from './spaces/SpaceDialogHost'
 import { SpaceSwipeSurface } from './spaces/SpaceSwipeSurface'
 import { SpaceSwitcher } from './spaces/SpaceSwitcher'
 import { useSpaceSwipeArea } from './spaces/use-sidebar-spaces'

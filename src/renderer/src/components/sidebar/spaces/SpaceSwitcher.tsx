@@ -15,7 +15,7 @@ import { setSpaceRowCrowded } from './space-finder'
 import { slideToSpace, useHeadingSpaceId } from './space-slide'
 import { SpaceContextMenu } from './SpaceContextMenu'
 import { SpaceGlyph } from './SpaceGlyph'
-import { SpaceFinder } from './SpaceFindPopover'
+import { SpaceFinder } from './SpaceFinder'
 import { useWaitingSpaces } from './use-waiting-spaces'
 
 function SpaceButton({
@@ -41,7 +41,7 @@ function SpaceButton({
             aria-label={label}
             aria-current={active ? 'true' : undefined}
             className={cn(
-              'relative flex size-6 min-w-4 shrink cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors after:absolute after:inset-y-0 after:-inset-x-0.5 focus-visible:ring-[3px] focus-visible:ring-ring/50',
+              'relative flex size-6 min-w-4 shrink cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors after:absolute after:inset-y-0 after:-inset-x-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
               active
                 ? 'bg-worktree-sidebar-foreground/10'
                 : 'hover:bg-worktree-sidebar-foreground/6 hover:text-foreground'
