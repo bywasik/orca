@@ -9,6 +9,7 @@ import {
   selectBotsListed,
   sidebarSectionVisibility
 } from '@/components/sidebar/sidebar-section-visibility'
+import { showSpaceOfOpenPlace } from '@/components/sidebar/spaces/space-switching'
 import { botSidebarVirtualScrollers } from './rows/bot-sidebar-virtual-scroll'
 import { botSidebarHostShown } from '../../../../../shared/bots/sidebar/bot-sidebar-host-filter'
 import { isSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
@@ -233,6 +234,7 @@ export function revealBotSidebarRowAfterOpen({
   destinationTabId: string
 }): void {
   hydrateBotPins()
+  showSpaceOfOpenPlace()
   const deadline = performance.now() + READY_DEADLINE_MS
   const live = (): boolean =>
     generation === currentBotPaletteGeneration() && performance.now() < deadline
