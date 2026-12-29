@@ -22,6 +22,17 @@ import { useWaitingSpaces } from './use-waiting-spaces'
 /** In a long row, icons further than this from the current one step back. */
 const NEAR_ICONS = 2
 
+// Where a pinned icon sits: clear of the fade and in step with the row, so it covers a neighbour whole, never in part.
+// The row rests with its current icon in the middle, or against one of its ends.
+const PINNED_MIDDLE = {
+  start: 'left-[calc(1.5rem+mod(50%-2.25rem,1.75rem))]',
+  end: 'right-[calc(1.5rem+mod(50%-2.25rem,1.75rem))]'
+}
+const PINNED_AT_END = {
+  start: 'left-[calc(1.5rem+mod(100%-3rem,1.75rem))]',
+  end: 'right-[calc(1.5rem+mod(100%-3rem,1.75rem))]'
+}
+
 function centerIcon(row: HTMLElement | null, index: number): void {
   const icon = row?.children.item(index)?.getBoundingClientRect()
   if (row && icon) {
@@ -97,6 +108,7 @@ function SpaceBar({ layout, active, peeking }: SpaceSnapshot): React.JSX.Element
   const waiting = useWaitingSpaces(layout)
   const currentId = useHeadingSpaceId() ?? active.id
   const { attachScroller, overflow, revealIcon, scroller, scrollerRef } = useCreateRowScroller()
+  const pinned = overflow.canScrollStart && overflow.canScrollEnd ? PINNED_MIDDLE : PINNED_AT_END
   const currentIndex = layout.spaces.findIndex((space) => space.id === currentId)
   const reveal = useEffectEvent((index: number) => {
     // Icons stay put under the pointer, so a second click lands where it was aimed.
@@ -151,8 +163,8 @@ function SpaceBar({ layout, active, peeking }: SpaceSnapshot): React.JSX.Element
                 'flex shrink-0',
                 // One that waits stays in sight, clear of the fade, when its place is scrolled away.
                 waits && 'sticky z-10 bg-worktree-sidebar',
-                waits && (overflow.canScrollStart ? 'left-6' : 'left-0'),
-                waits && (overflow.canScrollEnd ? 'right-6' : 'right-0')
+                waits && (overflow.canScrollStart ? pinned.start : 'left-0'),
+                waits && (overflow.canScrollEnd ? pinned.end : 'right-0')
               )}
             >
               <SpaceButton
