@@ -1,8 +1,9 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
+import { saveMove } from './move-to-space'
 import { DEFAULT_SPACE_ID, removeSpace, type Space } from './space-layout'
 import { spaceName } from './space-name'
-import { readSpaces, saveSpaces } from './space-storage'
+import { readSpaces } from './space-storage'
 import { showSpace } from './space-switching'
 
 export function useDeleteSpace(): (space: Space) => Promise<void> {
@@ -25,6 +26,6 @@ export function useDeleteSpace(): (space: Space) => Promise<void> {
     if (readSpaces().active.id === space.id) {
       showSpace(DEFAULT_SPACE_ID)
     }
-    saveSpaces((layout) => removeSpace(layout, space.id))
+    saveMove((layout) => removeSpace(layout, space.id))
   }
 }
