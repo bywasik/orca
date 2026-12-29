@@ -37,7 +37,6 @@ function ProjectNames({ space }: { space: Space }): React.JSX.Element {
   )
 }
 
-/** What a swipe pulls in: the Space as last seen, or its project names before the first visit. */
 export function SpacePreview({ space }: { space: Space }): React.JSX.Element {
   const view = readSpaceView(space.id)
   const mount = useCallback(

@@ -4,7 +4,6 @@ import { useInActiveSpace } from './space-scope'
 
 type ThreadLists = { threads: SidebarThread[]; doneThreads: SidebarThread[] }
 
-/** The active Space's threads; one whose workspace no Space owns stays in all of them. */
 export function useSpaceThreads({
   threads,
   doneThreads,

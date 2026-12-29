@@ -14,7 +14,6 @@ export function SpaceFollower(): null {
   return null
 }
 
-/** Marks where a swipe changes Space. */
 export function useSpaceSwipeArea(listsShown: boolean): Record<string, string> {
   return useSpacesOn() && listsShown ? { [SPACE_SWIPE_ATTR]: '' } : {}
 }

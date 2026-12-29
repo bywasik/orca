@@ -57,7 +57,6 @@ function spaceScopedRepos<T extends readonly Repo[]>(repos: T, spaces: SpaceSnap
   return scoped
 }
 
-/** A group without its own Space follows its nearest parent that has one. */
 export function spaceIdOfGroup(
   layout: SpaceLayout,
   groups: ReadonlyMap<string, ProjectGroup>,
@@ -80,7 +79,6 @@ export function spaceIdOfGroup(
 export const groupsById = (groups: readonly ProjectGroup[]): ReadonlyMap<string, ProjectGroup> =>
   new Map(groups.map((group) => [group.id, group]))
 
-/** The groups with a header in the active Space: its own, and any holding one of its projects. */
 function spaceScopedGroups<T extends readonly ProjectGroup[]>(
   projectGroups: T,
   repos: readonly Repo[],
@@ -172,7 +170,6 @@ export function useFirstRepoIdInSpace(): string | undefined {
     : undefined
 }
 
-/** A project filter only counts in the Spaces that list one of its projects. */
 export function filterIdsInSpaceOf(
   repoId: string,
   filterRepoIds: readonly string[],
@@ -253,7 +250,6 @@ export function spaceIdOfWorkspace(
   return repo ? spaceIdOfKey(layout, projectSpaceKey(repo)) : null
 }
 
-/** Tells if the active Space lists a workspace, one no Space owns included; null lists everything. */
 export function useInActiveSpace(): ((workspace: Worktree) => boolean) | null {
   const spaces = useSpaces()
   const repos = useAppStoreKey('repos')
@@ -270,7 +266,6 @@ export function useInActiveSpace(): ((workspace: Worktree) => boolean) | null {
   )
 }
 
-/** The store as the active Space's list reads it, for list builders that take the whole state. */
 export function withSpaceScopedCatalog(state: AppState): AppState {
   const spaces = readSpaces()
   if (!isScoped(spaces)) {

@@ -4,7 +4,6 @@ import { showSpace } from './space-switching'
 
 let slide: ((spaceId: string) => boolean) | null = null
 
-/** The sidebar on screen offers its slide; it answers false when it cannot run one. */
 export function offerSpaceSlide(run: (spaceId: string) => boolean): () => void {
   slide = run
   return () => {

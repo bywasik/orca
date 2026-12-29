@@ -31,7 +31,6 @@ import { useSpaces } from './space-storage'
 import { useDeleteSpace } from './use-delete-space'
 import { SpaceGlyph } from './SpaceGlyph'
 
-/** `keys`: everything the row stands for, which moves together out of `spaceId`. */
 function MoveToSpaceMenu({
   keys,
   name,
@@ -106,7 +105,6 @@ export function MoveProjectToSpaceMenu({
   )
 }
 
-/** Moves what the row shows here; members that another Space lists stay there. */
 export function MoveGroupToSpaceMenu({ groupId }: { groupId: string }): React.JSX.Element | null {
   const { layout, active } = useSpaces()
   const groups = useAppStoreKey('projectGroups')
