@@ -1,7 +1,9 @@
 import { flushSync } from 'react-dom'
+import { markSidebarWorktreeActiveImmediately } from '../worktree-list/rows/option-dom'
 import { supersedeVirtualizedScrollAnchorRestore } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
 
 const STILL = '[data-space-swipe-fixed], [data-space-swipe-preview]'
+const CAPPED_SECTIONS = '[data-sidebar-bots-split], [data-sidebar-threads-split]'
 const SCROLLERS = '.worktree-sidebar-scrollbar, .bot-sidebar-scrollbar'
 const MAX_SNAPSHOTS = 12
 
@@ -14,6 +16,8 @@ export type SpaceSnapshotView = {
 }
 
 const snapshots = new Map<string, SpaceSnapshotView>()
+/** Outlives the pictures, which only a few Spaces keep. */
+const savedScrollTops = new Map<string, ScrollTops>()
 
 const scrollersIn = (nodes: readonly Element[]): Element[] =>
   nodes.flatMap((node) => [
@@ -45,7 +49,7 @@ const liveRows = (viewport: Element): Element[] =>
 export function captureSpaceView(
   spaceId: string,
   viewport: Element,
-  scrollTops?: ScrollTops
+  { scrollTops, opens }: { scrollTops?: ScrollTops; opens?: string | null } = {}
 ): void {
   const rows = liveRows(viewport)
   const nodes = rows.flatMap((row) => {
@@ -55,13 +59,23 @@ export function captureSpaceView(
     }
     // The swipe under way has moved the rows; the copy starts in place.
     copy.style.transform = ''
+    if (row.matches(CAPPED_SECTIONS)) {
+      // Their cap is a share of the viewport, and the preview is shorter than that.
+      copy.style.maxHeight = `${row.getBoundingClientRect().height}px`
+    }
     for (const element of [copy, ...copy.querySelectorAll('[id]')]) {
       element.removeAttribute('id')
     }
     return [copy]
   })
+  const list = scrollersIn(nodes).find((scroller) => listNameOf(scroller) === 'projects')
+  if (opens && list) {
+    markSidebarWorktreeActiveImmediately(opens, undefined, list)
+  }
+  const tops = { ...readScrollTops(rows), ...scrollTops }
+  savedScrollTops.set(spaceId, tops)
   snapshots.delete(spaceId)
-  snapshots.set(spaceId, { nodes, scrollTops: { ...readScrollTops(rows), ...scrollTops } })
+  snapshots.set(spaceId, { nodes, scrollTops: tops })
   const oldest = snapshots.keys().next().value
   if (snapshots.size > MAX_SNAPSHOTS && oldest !== undefined) {
     snapshots.delete(oldest)
@@ -80,7 +94,7 @@ export function mountSpaceView(container: Element, view: SpaceSnapshotView): voi
 
 /** Every Space shares the live lists, which would keep the last Space's scroll. */
 export function restoreSpaceScroll(spaceId: string, viewport: Element): void {
-  const tops = snapshots.get(spaceId)?.scrollTops
+  const tops = savedScrollTops.get(spaceId)
   for (const scroller of scrollersIn(liveRows(viewport))) {
     const name = listNameOf(scroller)
     const top = tops?.[name] ?? 0

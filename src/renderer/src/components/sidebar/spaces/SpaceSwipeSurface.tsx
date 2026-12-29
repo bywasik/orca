@@ -10,6 +10,7 @@ import { beforeSpaceChange, readSpaces, useSpaces } from './space-storage'
 import { rubberBand, SpaceStrip } from './space-swipe-motion'
 import { showNeighborSpace, showSpace, startSpaceChange } from './space-switching'
 import { captureSpaceView, restoreSpaceScroll } from './space-view-snapshots'
+import { SpaceContextMenu } from './SpaceContextMenu'
 import { SpacePreview } from './SpacePreview'
 import { SpaceTitle } from './SpaceTitle'
 import './space-swipe.css'
@@ -54,6 +55,22 @@ function useSpaceViewMemory(
   }, [on, titleRef])
 }
 
+function PreviewLayer({ space, step, top, viewport }: Preview): React.ReactPortal {
+  return createPortal(
+    <div
+      inert
+      aria-hidden
+      data-space-swipe-preview={step === 1 ? 'next' : 'previous'}
+      className="absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden bg-worktree-sidebar"
+      style={{ top }}
+    >
+      <SpacePreview key={space.id} space={space} />
+    </div>,
+    // Last in the viewport, so a query for the list finds the live one before its copy.
+    viewport
+  )
+}
+
 export function SpaceSwipeSurface(): React.JSX.Element | null {
   const { layout, active } = useSpaces()
   const on = hasSpaces(layout)
@@ -67,8 +84,11 @@ export function SpaceSwipeSurface(): React.JSX.Element | null {
     if (!on) {
       return
     }
+    /** How far past the edge the fingers went, where the list could not follow. */
+    let overshoot = 0
     let samples: { travel: number; at: number }[] = []
     let step: 1 | -1 | null = null
+    let pictured: Space | null = null
     let strip: SpaceStrip | null = null
     let settling: ReturnType<typeof setTimeout> | undefined
     let finish: (() => void) | null = null
@@ -108,12 +128,14 @@ export function SpaceSwipeSurface(): React.JSX.Element | null {
 
     const bringIn = (viewport: HTMLElement, neighbor: Space | null, side: 1 | -1): SpaceStrip => {
       step = side
+      pictured = neighbor
       // Fingers that go back and forth cross the middle often; one picture per swipe is enough.
       if (neighbor && !drawn.has(neighbor.id)) {
         drawn.add(neighbor.id)
         drawSpacePreview(neighbor, viewport)
       }
-      const top = titleRef.current?.offsetTop ?? 0
+      const titleTop = titleRef.current?.getBoundingClientRect().top ?? 0
+      const top = titleTop - viewport.getBoundingClientRect().top + viewport.scrollTop
       flushSync(() => setPreview(neighbor ? { space: neighbor, step: side, top, viewport } : null))
       const current = strip ?? new SpaceStrip(viewport)
       strip = current
@@ -166,24 +188,32 @@ export function SpaceSwipeSurface(): React.JSX.Element | null {
       return true
     }
 
-    const move = (travel: number): void => {
+    const move = (fingers: number): void => {
       const viewport = titleRef.current?.parentElement
       if (!viewport) {
         return
+      }
+      let travel = fingers - overshoot
+      const side = travel < 0 ? -1 : 1
+      const neighbor = neighborAt(side)
+      const past = Math.abs(travel) - viewport.clientWidth
+      if (neighbor && past > 0) {
+        overshoot += side * past
+        travel -= side * past
       }
       const now = performance.now()
       samples = [...samples.filter(({ at }) => now - at < SPEED_WINDOW_MS), { travel, at: now }]
       if (reducedMotion) {
         return
       }
-      const side = travel < 0 ? -1 : 1
-      const neighbor = neighborAt(side)
-      const held = step === side && strip ? strip : bringIn(viewport, neighbor, side)
-      const width = viewport.clientWidth
-      held.follow(neighbor ? -Math.max(-width, Math.min(width, travel)) : -rubberBand(travel))
+      // The Space can change under the fingers, and with it the neighbor.
+      const isPictured = step === side && pictured?.id === neighbor?.id
+      const held = isPictured && strip ? strip : bringIn(viewport, neighbor, side)
+      held.follow(neighbor ? -travel : -rubberBand(travel))
     }
 
     const end = (cancelled: boolean): void => {
+      overshoot = 0
       const last = samples.at(-1)
       const first = samples[0]
       const viewport = titleRef.current?.parentElement
@@ -249,24 +279,12 @@ export function SpaceSwipeSurface(): React.JSX.Element | null {
   }
   return (
     <>
-      <div ref={titleRef} className="shrink-0">
-        <SpaceTitle space={active} />
-      </div>
-      {preview
-        ? createPortal(
-            <div
-              inert
-              aria-hidden
-              data-space-swipe-preview={preview.step === 1 ? 'next' : 'previous'}
-              className="absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden bg-worktree-sidebar"
-              style={{ top: preview.top }}
-            >
-              <SpacePreview key={preview.space.id} space={preview.space} />
-            </div>,
-            // Last in the viewport, so a query for the list finds the live one before its copy.
-            preview.viewport
-          )
-        : null}
+      <SpaceContextMenu space={active}>
+        <div ref={titleRef} className="shrink-0">
+          <SpaceTitle space={active} />
+        </div>
+      </SpaceContextMenu>
+      {preview ? <PreviewLayer {...preview} /> : null}
     </>
   )
 }

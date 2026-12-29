@@ -12,7 +12,7 @@ export function SpaceGlyph({
       {emoji ? (
         <span className="text-[13px] leading-none">{emoji}</span>
       ) : (
-        <span className="size-1.5 rounded-full bg-current" />
+        <span className="size-1.5 rounded-full bg-current forced-colors:bg-[CanvasText]" />
       )}
     </span>
   )

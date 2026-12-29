@@ -42,6 +42,7 @@ import { searchRepos } from '@/lib/workspace/catalog/repo-search'
 import { useWorkspaceOptionsFilterBadge } from './use-workspace-options-filter-badge'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
+import { filterIdsOutsideSpace, useReposInSpace } from '../../spaces/space-scope'
 import { withoutHiddenRepos } from '../../../../../../shared/project/catalog/hidden-projects'
 
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set()
@@ -82,7 +83,8 @@ const SidebarFilter = React.memo(function SidebarFilter({
   const alwaysShowDefaultBranchWorkspace = useAppStoreKey('alwaysShowDefaultBranchWorkspace')
   const filterRepoIds = useAppStoreKey('filterRepoIds')
   const allRepos = useAppStoreKey('repos')
-  const repos = useMemo(() => withoutHiddenRepos(allRepos), [allRepos])
+  const reposInSpace = useReposInSpace(allRepos)
+  const repos = useMemo(() => withoutHiddenRepos(reposInSpace), [reposInSpace])
   const {
     setHideDefaultBranchWorkspace,
     setHideAutomationGeneratedWorkspaces,
@@ -148,10 +150,13 @@ const SidebarFilter = React.memo(function SidebarFilter({
 
   // Use current repos so Select All includes projects added while the popover stays open.
   const selectAllRepos = useCallback(() => {
-    setFilterRepoIds(repos.map((r) => r.id))
-  }, [repos, setFilterRepoIds])
+    setFilterRepoIds([...filterIdsOutsideSpace(filterRepoIds, allRepos), ...repos.map((r) => r.id)])
+  }, [allRepos, filterRepoIds, repos, setFilterRepoIds])
 
-  const clearRepos = useCallback(() => setFilterRepoIds([]), [setFilterRepoIds])
+  const clearRepos = useCallback(
+    () => setFilterRepoIds(filterIdsOutsideSpace(filterRepoIds, allRepos)),
+    [allRepos, filterRepoIds, setFilterRepoIds]
+  )
 
   return (
     <DropdownMenu modal={false} open={open} onOpenChange={handleOpenChange}>

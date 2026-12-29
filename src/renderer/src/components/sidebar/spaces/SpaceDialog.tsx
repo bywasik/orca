@@ -13,8 +13,8 @@ import {
 import { useFieldError, useSubmitAttempt } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { moveToSpace } from './move-to-space'
 import { openSpaceDialog, useSpaceDialog, type SpaceDialogAction } from './space-dialog-state'
 import { addSpace, editSpace, MAX_SPACE_NAME_LENGTH } from './space-layout'
 import { spaceName } from './space-name'
@@ -31,6 +31,8 @@ const EmojiPicker = lazyWithRetry(
 )
 
 const close = (): void => openSpaceDialog(null)
+
+const selectText = (input: HTMLInputElement | null): void => input?.select()
 
 function SpaceForm({ action, open }: { action: SpaceDialogAction; open: boolean }) {
   const t = useTranslate()
@@ -53,15 +55,16 @@ function SpaceForm({ action, open }: { action: SpaceDialogAction; open: boolean 
       return
     }
     const id = createNonSecureContextUuid()
-    if (saveSpaces((layout) => addSpace(layout, { id, name, emoji }, action.keys))) {
+    const { keys } = action
+    const moved = { keys, name: action.name ?? '', spaceId: id }
+    if (moveToSpace((layout) => addSpace(layout, { id, name, emoji }, keys), moved)) {
       close()
       // Moving one project out should not take the user away from the rest.
-      if (action.keys.length === 0) {
+      if (keys.length === 0) {
         showSpace(id)
       }
     }
   }
-  const clearEmoji = t('sidebar.spaces.clearEmoji', 'Use a dot instead of an emoji')
   return (
     <form
       className="grid min-w-0 grid-cols-1 gap-3"
@@ -75,32 +78,23 @@ function SpaceForm({ action, open }: { action: SpaceDialogAction; open: boolean 
           {space ? t('sidebar.spaces.edit', 'Edit Space') : t('sidebar.spaces.new', 'New Space')}
         </DialogTitle>
         <DialogDescription>
-          {t(
-            'sidebar.spaces.description',
-            'A Space shows only its own projects, threads, and bots in the sidebar.'
-          )}
+          {action.kind === 'new' && action.keys.length > 0
+            ? t('sidebar.spaces.moveDescription', 'Create a Space and move the selection into it.')
+            : t(
+                'sidebar.spaces.description',
+                'A Space shows only its own projects, threads, and bots in the sidebar.'
+              )}
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-1">
         <Label htmlFor={inputId}>{t('sidebar.spaces.name', 'Space name')}</Label>
         <div className="flex items-center gap-2">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                disabled={!emoji}
-                aria-label={clearEmoji}
-                onClick={() => setEmoji(undefined)}
-              >
-                <SpaceGlyph emoji={emoji} />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent sideOffset={4}>{clearEmoji}</TooltipContent>
-          </Tooltip>
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground">
+            <SpaceGlyph emoji={emoji} />
+          </span>
           <Input
             autoFocus
+            ref={selectText}
             id={inputId}
             {...nameError.props}
             value={name}
@@ -110,7 +104,18 @@ function SpaceForm({ action, open }: { action: SpaceDialogAction; open: boolean 
         </div>
         {nameError.hint}
       </div>
-      <div className="h-[248px]">
+      <div
+        className="-mr-5 h-[248px]"
+        onKeyDown={(event) => {
+          if (
+            event.key === 'Enter' &&
+            event.target instanceof HTMLInputElement &&
+            !event.nativeEvent.isComposing
+          ) {
+            event.preventDefault()
+          }
+        }}
+      >
         <Suspense fallback={null}>
           <EmojiPicker
             compact
@@ -124,7 +129,15 @@ function SpaceForm({ action, open }: { action: SpaceDialogAction; open: boolean 
           />
         </Suspense>
       </div>
-      <DialogFooter>
+      <DialogFooter
+        start={
+          emoji ? (
+            <Button variant="ghost" type="button" onClick={() => setEmoji(undefined)}>
+              {t('sidebar.spaces.useDot', 'Use a dot')}
+            </Button>
+          ) : null
+        }
+      >
         <Button variant="ghost" type="button" onClick={close}>
           {t('common.cancel', 'Cancel')}
         </Button>

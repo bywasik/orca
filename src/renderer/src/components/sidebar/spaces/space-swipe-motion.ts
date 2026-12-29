@@ -16,7 +16,7 @@ export function settleOffsets(from: number, to: number, speed: number): number[]
   for (let at = FRAME_MS; at < MAX_SETTLE_MS; at += FRAME_MS) {
     const left = (start + (speed + omega * start) * at) * Math.exp(-omega * at)
     // A hard flick would carry past the edge and show a gap beside the list.
-    if (left * side < 0.5) {
+    if (left * side < 1) {
       break
     }
     offsets.push(to + left)
@@ -77,7 +77,10 @@ export class SpaceStrip {
       )
     )
     this.x = to
-    return { duration, started: Promise.all(this.animations.map(({ ready }) => ready)) }
+    const started = Promise.all(this.animations.map(({ ready }) => ready))
+    // A swipe that catches the slide before its first frame rejects this.
+    started.catch(() => {})
+    return { duration, started }
   }
 
   /** Puts the rows back under the preview, which hides them until they have painted. */

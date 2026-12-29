@@ -44,9 +44,9 @@ export function getMountedWorktreeOptionsById(
 
 export function markSidebarWorktreeActiveImmediately(
   worktreeId: string,
-  primaryRowKey?: string
+  primaryRowKey?: string,
+  sidebar: ParentNode | null = document.querySelector('[data-worktree-sidebar]')
 ): void {
-  const sidebar = document.querySelector<HTMLElement>('[data-worktree-sidebar]')
   const matchingIdOptions = getMountedWorktreeOptions(worktreeId, sidebar)
   const primaryOption = primaryRowKey
     ? matchingIdOptions.find((option) => option.dataset.worktreeRowKey === primaryRowKey)

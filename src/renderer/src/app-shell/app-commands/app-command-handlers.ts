@@ -32,9 +32,10 @@ import { resolveActiveTabRenameTarget } from '@/lib/app-commands/active-tab-rena
 import { createPluginsSettingsShortcutHandler } from '@/lib/app-commands/plugin-settings-shortcut-handler'
 import type { KeybindingActionId, KeybindingContext } from '../../../../shared/keybindings/types'
 import { shortcutPlatform } from '@/app-shell/chrome/app-window-chrome'
-import { canFindSpace, openSpaceFinder } from '@/components/sidebar/spaces/space-finder'
+import { openSpaceFinder } from '@/components/sidebar/spaces/space-finder'
 import {
   canChangeSpaceByShortcut,
+  runSpaceShortcut,
   showNeighborSpace
 } from '@/components/sidebar/spaces/space-switching'
 import type { ShortcutDispatchInput } from '@/lib/app-commands/app-command-input'
@@ -167,17 +168,19 @@ export function createAppCommandHandlers(
       'sidebar.spaces.find',
       () =>
         canChangeSpaceByShortcut() &&
-        canFindSpace() &&
-        claim('sidebar.spaces.find', openSpaceFinder)
+        claim('sidebar.spaces.find', () => runSpaceShortcut(openSpaceFinder))
     ],
     [
       'sidebar.spaces.next',
-      () => canChangeSpaceByShortcut() && claim('sidebar.spaces.next', () => showNeighborSpace(1))
+      () =>
+        canChangeSpaceByShortcut() &&
+        claim('sidebar.spaces.next', () => runSpaceShortcut(() => showNeighborSpace(1)))
     ],
     [
       'sidebar.spaces.previous',
       () =>
-        canChangeSpaceByShortcut() && claim('sidebar.spaces.previous', () => showNeighborSpace(-1))
+        canChangeSpaceByShortcut() &&
+        claim('sidebar.spaces.previous', () => runSpaceShortcut(() => showNeighborSpace(-1)))
     ],
     [
       'sidebar.childWorkspaces.toggle',

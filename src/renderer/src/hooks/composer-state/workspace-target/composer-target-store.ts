@@ -33,6 +33,8 @@ export type ComposerSubmitOutcome = 'creating' | 'created' | 'elsewhere' | 'send
 
 export type ComposerStateInput = {
   initialRepoId?: string
+  /** Stands in for the open project when there is none. */
+  fallbackRepoId?: string
   initialEphemeralVmRecipeId?: string
   initialProjectGroupId?: string
   initialName?: string
@@ -75,6 +77,7 @@ const COMPOSER_TARGET_ACTIONS = {
 export function useComposerTargetStore(options: ComposerStateInput) {
   const {
     initialRepoId,
+    fallbackRepoId,
     initialEphemeralVmRecipeId,
     initialName = '',
     initialNote = '',
@@ -167,7 +170,7 @@ export function useComposerTargetStore(options: ComposerStateInput) {
   }, [hostOptions, initialEphemeralVmRecipeId, rawDefaultWorktreeHostId])
 
   const projectWindowClaim = useCurrentWindowProjectClaim()
-  const effectiveActiveRepoId = projectWindowClaim?.repoId ?? activeRepoId
+  const effectiveActiveRepoId = projectWindowClaim?.repoId ?? activeRepoId ?? fallbackRepoId ?? null
 
   const seedActiveRepoId = useMemo(
     () =>

@@ -118,7 +118,7 @@ function SpaceFindList({
             aria-current={space.id === currentId || undefined}
             onSelect={() => onPick(space.id === currentId ? null : space.id)}
           >
-            <SpaceGlyph emoji={space.emoji} />
+            <SpaceGlyph emoji={space.emoji} className="text-muted-foreground" />
             <span className="min-w-0 flex-1 truncate">{spaceName(space, t)}</span>
             {space.id === currentId ? <Check aria-hidden className="size-3.5" /> : null}
             {space.id !== currentId && waiting.has(space.id) ? (

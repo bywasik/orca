@@ -2,9 +2,9 @@ import { useSyncExternalStore } from 'react'
 import { createListenerSet } from '#shared/collections/listener-set'
 import type { Space } from './space-layout'
 
-/** `keys` move into the new Space, which then opens unless they came from a menu. */
+/** `keys` move into the new Space, which then opens unless they came from the menu of `name`. */
 export type SpaceDialogAction =
-  | { kind: 'new'; keys: readonly string[] }
+  | { kind: 'new'; keys: readonly string[]; name?: string }
   | { kind: 'edit'; space: Space }
 
 let action: SpaceDialogAction | null = null

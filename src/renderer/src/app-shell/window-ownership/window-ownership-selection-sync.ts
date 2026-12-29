@@ -1,3 +1,4 @@
+import { isInShownSpace } from '@/components/sidebar/spaces/space-switching'
 import { runAsAutomaticWorkspaceOpen } from '@/lib/workspace/activation/automatic-workspace-open'
 import { mayBePickedAutomatically } from '@/lib/workspace/activation/automatic-workspace-pick'
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
@@ -39,7 +40,8 @@ function pickOwnedSuccessorWorkspace(state: AppState, departedId: string): Owned
     worktree.id !== departedId &&
     !worktree.isArchived &&
     mayBePickedAutomatically(state, worktree) &&
-    isWorkspaceOwnedByThisWindow(worktree.id, worktree.hostId)
+    isWorkspaceOwnedByThisWindow(worktree.id, worktree.hostId) &&
+    isInShownSpace(worktree.id, worktree.hostId ?? null)
 
   const pickBest = (
     candidates: readonly { id: string; hostId?: ExecutionHostId; isMainWorktree?: boolean }[]
@@ -80,7 +82,8 @@ function pickOwnedSuccessorWorkspace(state: AppState, departedId: string): Owned
     if (
       key !== departedId &&
       !isWorkspacePausedForMove(key) &&
-      isWorkspaceOwnedByThisWindow(key, hostId)
+      isWorkspaceOwnedByThisWindow(key, hostId) &&
+      isInShownSpace(key, hostId)
     ) {
       return { id: key, hostId }
     }

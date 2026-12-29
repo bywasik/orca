@@ -14,6 +14,10 @@ import { isPaneSleepRecord } from '#shared/agent-session/lifecycle/agent-session
 import { getRepoHostIdentity } from '#shared/repository/repo-host-identity'
 import type { Repo } from '#shared/repository/repo-types'
 import { isWorktreeRetiredByRemoval } from '#shared/worktree/removal/removal-visibility'
+import {
+  returnToTerminalView,
+  showWorkspaceListThen
+} from '@/components/app-rail/app-rail-navigation'
 import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import { subscribeToBotGroupChanges } from '@/lib/bot-group-catalog-snapshot'
@@ -23,6 +27,7 @@ import {
   isMainWindow,
   isWorkspaceOwnedByThisWindow
 } from '@/lib/workspace/ownership/window-ownership-client'
+import { scopeProjectFilter } from '@/lib/workspace/sidebar-visibility/project-filter-reveal'
 import { selectIsSleepingWorktree } from '@/lib/workspace/sleep/use-worktree-sleep-state'
 import { hasWorktreeSleepIntent } from '@/lib/workspace/sleep/worktree-sleep-intent'
 import { useAppStore } from '@/store'
@@ -43,12 +48,16 @@ import {
   spaceIdOfKey,
   type SpaceLayout
 } from './space-layout'
-import { spaceIdOfListedGroup, spaceIdOfWorkspace } from './space-scope'
+import { filterIdsInSpaceOf, spaceIdOfListedGroup, spaceIdOfWorkspace } from './space-scope'
 import { readSpaces, saveSpaces, setActiveSpaceId, type SpaceSnapshot } from './space-storage'
 
 const LAST_PLACES_KEY = 'orca.sidebarSpaces.lastPlaces.v1'
 /** A row this young was just added here; older ones arrive when a host reconnects. */
 const JUST_ADDED_MS = 60_000
+
+/** Pages beside the sidebar that a change of Space closes; behind them it would go unseen. */
+const PAGES_LEFT = ['tasks', 'automations', 'artifacts']
+const railStore = () => ({ getState: useAppStore.getState, setState: useAppStore.setState })
 
 type Place = { worktreeId: string; hostId: ExecutionHostId | null }
 
@@ -90,6 +99,10 @@ const activePlace = (state: AppState): Place | null =>
     ? { worktreeId: state.activeWorktreeId, hostId: state.activeWorkspaceExecutionHostId }
     : null
 
+/** Off when the user stays on a bot's home, or already has a workspace of that Space open. */
+const opensLastPlace = (from: Place | null, fromSpaceId: string | null, spaceId: string): boolean =>
+  !from || (fromSpaceId !== null && fromSpaceId !== spaceId)
+
 type SpaceChange = {
   /** Opens the Space's last workspace without waking anything asleep there. */
   openPlace: () => void
@@ -121,7 +134,10 @@ export function startSpaceChange(spaceId: string, onReplaced?: () => void): Spac
       return
     }
     opened = true
-    if (!from || (fromSpaceId !== null && fromSpaceId !== spaceId)) {
+    if (PAGES_LEFT.includes(useAppStore.getState().activeView)) {
+      returnToTerminalView(railStore())
+    }
+    if (opensLastPlace(from, fromSpaceId, spaceId)) {
       openingPlace = true
       try {
         openLastPlace(spaceId)
@@ -143,9 +159,8 @@ export function startSpaceChange(spaceId: string, onReplaced?: () => void): Spac
         return false
       }
       underway = null
-      if (setActiveSpaceId(spaceId)) {
-        openPlace()
-      }
+      setActiveSpaceId(spaceId)
+      openPlace()
       return true
     }
   }
@@ -171,16 +186,30 @@ function wasPutToSleep(state: AppState, worktreeId: string): boolean {
   )
 }
 
-function openLastPlace(spaceId: string): void {
-  const state = useAppStore.getState()
+function lastOpenablePlace(state: AppState, spaceId: string): Place | null {
   const to = readPlaces()[spaceId]
-  if (
-    to &&
+  return to &&
     spaceIdOfPlace(state, to) === spaceId &&
     isWorkspaceOwnedByThisWindow(to.worktreeId, to.hostId) &&
     // Opening a workspace wakes its agents, and changing Space is no request for that.
     !wasPutToSleep(state, to.worktreeId)
-  ) {
+    ? to
+    : null
+}
+
+/** The workspace a change to this Space would open, so its picture can mark the row already. */
+export function worktreeOpenedWith(spaceId: string): string | null {
+  const state = useAppStore.getState()
+  const from = activePlace(state)
+  return opensLastPlace(from, from && spaceIdOfPlace(state, from), spaceId)
+    ? (lastOpenablePlace(state, spaceId)?.worktreeId ?? null)
+    : null
+}
+
+function openLastPlace(spaceId: string): void {
+  const state = useAppStore.getState()
+  const to = lastOpenablePlace(state, spaceId)
+  if (to) {
     const opened = state.setActiveWorktree(to.worktreeId, to.hostId ?? undefined, {
       skipActivationSpawn: true
     })
@@ -239,9 +268,19 @@ export function showSpaceOfHeader(rowKey: string, repo?: Repo): void {
 /** Spaces are the main window's; a project window lists only its own project. */
 export const canChangeSpace = (): boolean => isMainWindow() && hasSpaces(readSpaces().layout)
 
-/** Off behind a dialog or on another page, where the workspace would change out of sight. */
+/** Off behind a dialog or on a page that stays, where the workspace would change out of sight. */
 export const canChangeSpaceByShortcut = (): boolean =>
-  canChangeSpace() && useAppStore.getState().activeView === 'terminal' && !isModalBackdropShown()
+  canChangeSpace() &&
+  ['terminal', ...PAGES_LEFT].includes(useAppStore.getState().activeView) &&
+  !isModalBackdropShown()
+
+/** Shows a hidden sidebar first, so the user sees which Space the shortcut picked. */
+export function runSpaceShortcut(run: () => void): void {
+  if (!showWorkspaceListThen(railStore(), run)) {
+    useAppStore.getState().setSidebarOpen(true)
+    run()
+  }
+}
 
 export function showSpaceAt(index: number): void {
   const space = readSpaces().layout.spaces[index]
@@ -338,12 +377,33 @@ const isListed = ({ worktreeId, hostId }: Place): boolean =>
     (row) => row.id === worktreeId && (!row.executionHostId || row.executionHostId === hostId)
   ) ?? false
 
+/** Moving the open project elsewhere leaves the sidebar in place, until the user asks to see it. */
+export function showSpaceOfOpenPlace(): void {
+  const state = useAppStore.getState()
+  const place = activePlace(state)
+  const spaceId = place && spaceIdOfPlace(state, place)
+  if (spaceId && canChangeSpace() && !isListed(place)) {
+    replaceUnderway(null)
+    setActiveSpaceId(spaceId)
+  }
+}
+
+/** For picks made without the user, which must not leave the Space on screen. */
+export function isInShownSpace(worktreeId: string, hostId: ExecutionHostId | null): boolean {
+  if (!canChangeSpace()) {
+    return true
+  }
+  const spaceId = spaceIdOfPlace(useAppStore.getState(), { worktreeId, hostId })
+  return spaceId === null || spaceId === headedSpaceId()
+}
+
 const FOLLOWED_KEYS = [
   'activeWorktreeId',
   'activeWorkspaceExecutionHostId',
   'repos',
   'projectGroups',
-  'folderWorkspaces'
+  'folderWorkspaces',
+  'pendingRevealWorktree'
 ] as const
 
 /** Keeps the sidebar on the Space of whatever the user opens, from search, a notification or Back. */
@@ -353,7 +413,8 @@ export function followWorkspaceSpaces(): () => void {
   takeNewBotKeys(previous, Infinity)
   const stopBots = subscribeToBotChanges(joinNewBots)
   const stopGroups = subscribeToBotGroupChanges(joinNewBots)
-  const stopStore = subscribeAppStoreKeys(FOLLOWED_KEYS, () => {
+  const unscope = scopeProjectFilter(filterIdsInSpaceOf)
+  const unsubscribe = subscribeAppStoreKeys(FOLLOWED_KEYS, () => {
     const state = useAppStore.getState()
     const before = previous
     previous = state
@@ -365,6 +426,15 @@ export function followWorkspaceSpaces(): () => void {
       return
     }
     join(keysJustAdded(state, before, spaces))
+    const reveal = state.pendingRevealWorktree
+    if (
+      reveal !== before.pendingRevealWorktree &&
+      reveal?.worktreeId === state.activeWorktreeId &&
+      !reveal.keepFolds &&
+      !isAutomaticWorkspaceOpen()
+    ) {
+      showSpaceOfOpenPlace()
+    }
     const place = activePlace(state)
     if (
       !place ||
@@ -387,6 +457,7 @@ export function followWorkspaceSpaces(): () => void {
   return () => {
     stopBots()
     stopGroups()
-    stopStore()
+    unscope()
+    unsubscribe()
   }
 }

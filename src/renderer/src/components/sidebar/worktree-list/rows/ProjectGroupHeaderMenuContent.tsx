@@ -99,7 +99,7 @@ export function ProjectGroupHeaderMenuContent({
       <DropdownMenuItem onSelect={() => onRename(groupId, label, hostId)}>
         {t('auto.components.sidebar.WorktreeList.4d7b73658c', 'Rename group')}
       </DropdownMenuItem>
-      {projectGroup ? <MoveGroupToSpaceMenu group={projectGroup} /> : null}
+      <MoveGroupToSpaceMenu groupId={groupId} />
       {/* Another window may show only some of the group's projects. */}
       {!isSecondaryAppWindow() && (
         <DropdownMenuItem variant="destructive" onSelect={() => onDelete(groupId, label, hostId)}>

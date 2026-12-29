@@ -112,6 +112,33 @@ export function moveKeysToSpace(
   }
 }
 
+/** Takes back one move: keys moved again since stay put, and any whose old Space is gone go first. */
+export function undoMove(
+  layout: SpaceLayout,
+  keys: readonly string[],
+  before: SpaceLayout,
+  after: SpaceLayout
+): SpaceLayout {
+  const back = new Map<string, string | undefined>()
+  for (const key of keys) {
+    const now = claimingSpaceId(layout, key)
+    const movedTo = claimingSpaceId(after, key)
+    const targetGone = !layout.spaces.some((space) => space.id === movedTo)
+    if (now === movedTo || (now === undefined && targetGone)) {
+      back.set(key, claimingSpaceId(before, key))
+    }
+  }
+  return {
+    spaces: layout.spaces.map((space) => ({
+      ...space,
+      keys: [
+        ...space.keys.filter((key) => !back.has(key)),
+        ...[...back.keys()].filter((key) => back.get(key) === space.id)
+      ]
+    }))
+  }
+}
+
 const cleanName = (name: string): string => name.trim().slice(0, MAX_SPACE_NAME_LENGTH)
 
 export function addSpace(
