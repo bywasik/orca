@@ -2,10 +2,15 @@ import { useSyncExternalStore } from 'react'
 import { createListenerSet } from '#shared/collections/listener-set'
 
 let open: (() => void) | null = null
+let wanted = false
 
 /** The list on screen offers itself, so a shortcut can open it. */
 export function offerSpaceFinder(show: () => void): () => void {
   open = show
+  if (wanted) {
+    wanted = false
+    show()
+  }
   return () => {
     if (open === show) {
       open = null
@@ -13,9 +18,11 @@ export function offerSpaceFinder(show: () => void): () => void {
   }
 }
 
-export const canFindSpace = (): boolean => open !== null
-
-export const openSpaceFinder = (): void => open?.()
+/** A sidebar just told to show offers its list a moment later. */
+export function openSpaceFinder(): void {
+  wanted = open === null
+  open?.()
+}
 
 let crowded = false
 const { subscribe, notify } = createListenerSet()

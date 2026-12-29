@@ -14,6 +14,10 @@ import { isPaneSleepRecord } from '#shared/agent-session/lifecycle/agent-session
 import { getRepoHostIdentity } from '#shared/repository/repo-host-identity'
 import type { Repo } from '#shared/repository/repo-types'
 import { isWorktreeRetiredByRemoval } from '#shared/worktree/removal/removal-visibility'
+import {
+  returnToTerminalView,
+  showWorkspaceListThen
+} from '@/components/app-rail/app-rail-navigation'
 import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 import { isAutomaticWorkspaceOpen } from '@/lib/workspace/activation/automatic-workspace-open'
@@ -47,6 +51,10 @@ import { readSpaces, saveSpaces, setActiveSpaceId, type SpaceSnapshot } from './
 const LAST_PLACES_KEY = 'orca.sidebarSpaces.lastPlaces.v1'
 /** A row this young was just added here; older ones arrive when a host reconnects. */
 const JUST_ADDED_MS = 60_000
+
+/** Pages beside the sidebar that a change of Space closes; behind them it would go unseen. */
+const PAGES_LEFT = ['tasks', 'automations', 'artifacts']
+const railStore = () => ({ getState: useAppStore.getState, setState: useAppStore.setState })
 
 type Place = { worktreeId: string; hostId: ExecutionHostId | null }
 
@@ -123,6 +131,9 @@ export function startSpaceChange(spaceId: string, onReplaced?: () => void): Spac
       return
     }
     opened = true
+    if (PAGES_LEFT.includes(useAppStore.getState().activeView)) {
+      returnToTerminalView(railStore())
+    }
     if (opensLastPlace(from, fromSpaceId, spaceId)) {
       openingPlace = true
       try {
@@ -254,9 +265,19 @@ export function showSpaceOfHeader(rowKey: string, repo?: Repo): void {
 /** Spaces are the main window's; a project window lists only its own project. */
 export const canChangeSpace = (): boolean => isMainWindow() && hasSpaces(readSpaces().layout)
 
-/** Off behind a dialog or on another page, where the workspace would change out of sight. */
+/** Off behind a dialog or on a page that stays, where the workspace would change out of sight. */
 export const canChangeSpaceByShortcut = (): boolean =>
-  canChangeSpace() && useAppStore.getState().activeView === 'terminal' && !isModalBackdropShown()
+  canChangeSpace() &&
+  ['terminal', ...PAGES_LEFT].includes(useAppStore.getState().activeView) &&
+  !isModalBackdropShown()
+
+/** Shows a hidden sidebar first, so the user sees which Space the shortcut picked. */
+export function runSpaceShortcut(run: () => void): void {
+  if (!showWorkspaceListThen(railStore(), run)) {
+    useAppStore.getState().setSidebarOpen(true)
+    run()
+  }
+}
 
 export function showSpaceAt(index: number): void {
   const space = readSpaces().layout.spaces[index]
@@ -342,7 +363,8 @@ export function showSpaceOfOpenPlace(): void {
   const place = activePlace(state)
   const spaceId = place && spaceIdOfPlace(state, place)
   if (spaceId && canChangeSpace() && !isListed(place)) {
-    showSpace(spaceId)
+    replaceUnderway(null)
+    setActiveSpaceId(spaceId)
   }
 }
 
