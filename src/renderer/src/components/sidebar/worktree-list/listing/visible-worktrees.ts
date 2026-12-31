@@ -26,7 +26,7 @@ import {
   computeRenderedSidebarRows,
   withUnmountedNoProjectRows
 } from './rendered-sidebar-worktree-order'
-import { withSpaceScopedCatalog } from '../../spaces/space-scope'
+import { isListedInSpace, withSpaceScopedCatalog } from '@/lib/spaces/space-scope'
 import {
   getPinnedWorktreeDisplayPolicy,
   type PinnedWorktreeDisplayPolicy
@@ -209,6 +209,7 @@ function computeUnmountedWorkspaceRows(
         ownership,
         repoMap,
         repos: state.repos,
+        isListed: isListedInSpace(),
         collapsedGroups: collapsedGroups ?? state.collapsedGroups,
         hasFilters,
         hidePoppedOut

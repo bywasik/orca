@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/context-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { openSpaceDialog } from './space-dialog-state'
-import { DEFAULT_SPACE_ID, type Space } from './space-layout'
+import { DEFAULT_SPACE_ID, type Space } from '@/lib/spaces/space-layout'
 import { useDeleteSpace } from './use-delete-space'
 
 export function SpaceContextMenu({

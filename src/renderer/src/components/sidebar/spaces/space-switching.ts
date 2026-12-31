@@ -1,17 +1,9 @@
 import { getProjectGroupHeaderKey } from '#shared/sidebar-list/sections/group-keys'
 import {
-  getRepoExecutionHostId,
-  LOCAL_EXECUTION_HOST_ID,
   normalizeExecutionHostId,
   type ExecutionHostId
 } from '#shared/execution-host/execution-host'
-import { THREAD_HOME_GROUP_PREFIX } from '#shared/folder-workspaces/thread-home'
-import {
-  getFolderWorkspaceExecutionHostIdForRows,
-  getProjectGroupExecutionHostIdForRows
-} from '#shared/sidebar-list/hosts/host-filtering'
 import { isPaneSleepRecord } from '#shared/agent-session/lifecycle/agent-session-resume'
-import { getRepoHostIdentity } from '#shared/repository/repo-host-identity'
 import type { Repo } from '#shared/repository/repo-types'
 import { isWorktreeRetiredByRemoval } from '#shared/worktree/removal/removal-visibility'
 import {
@@ -32,27 +24,24 @@ import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { sleepingAgentRecordIndex } from '@/store/terminals/sleep/sleeping-agent-record-index'
 import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
-import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { getPublishedVisibleWorktreeShortcutTargets } from '../worktree-list/listing/visible-worktrees'
 import { openSpaceFinder } from './space-finder'
 import {
-  chatSpaceKey,
-  claimingSpaceId,
   followProjectHosts,
-  groupSpaceKey,
   hasSpaces,
-  moveKeysToSpace,
   neighborSpace,
   projectSpaceKey,
-  spaceIdOfKey,
-  type SpaceLayout
-} from './space-layout'
-import { filterIdsInSpaceOf, spaceIdOfListedGroup, spaceIdOfWorkspace } from './space-scope'
-import { readSpaces, saveSpaces, setActiveSpaceId, type SpaceSnapshot } from './space-storage'
+  spaceIdOfKey
+} from '@/lib/spaces/space-layout'
+import {
+  filterIdsInSpaceOf,
+  spaceIdOfListedGroup,
+  spaceIdOfWorkspace,
+  withSpaceScopedCatalog
+} from '@/lib/spaces/space-scope'
+import { readSpaces, saveSpaces, setActiveSpaceId } from '@/lib/spaces/space-storage'
 
 const LAST_PLACES_KEY = 'orca.sidebarSpaces.lastPlaces.v1'
-/** A row this young was just added here; older ones arrive when a host reconnects. */
-const JUST_ADDED_MS = 60_000
 
 /** Pages beside the sidebar that a change of Space closes; behind them it would go unseen. */
 const PAGES_LEFT = ['tasks', 'automations', 'artifacts']
@@ -257,9 +246,11 @@ export function showSpaceOfHeader(rowKey: string, repo?: Repo): void {
     showSpace(spaceIdOfKey(layout, projectSpaceKey(repo)))
     return
   }
-  const { projectGroups } = useAppStore.getState()
+  const state = useAppStore.getState()
+  const { projectGroups } = state
   const group = projectGroups.find(({ id }) => getProjectGroupHeaderKey(id) === rowKey)
-  if (group) {
+  // One of its projects can already list it in the Space on screen.
+  if (group && !withSpaceScopedCatalog(state).projectGroups.includes(group)) {
     showSpace(spaceIdOfListedGroup(layout, projectGroups, group))
   }
 }
@@ -286,71 +277,6 @@ export function showSpaceAt(index: number): void {
   if (space) {
     showSpace(space.id)
   }
-}
-
-/** A second clone on one computer is listed as its own project, so only other hosts count. */
-function spaceIdOfOtherCopies(state: AppState, repo: Repo, layout: SpaceLayout): string | null {
-  const project = state.projects.find(({ sourceRepoIds }) => sourceRepoIds.includes(repo.id))
-  const copies = state.repos.filter(
-    (candidate) =>
-      project?.sourceRepoIds.includes(candidate.id) &&
-      getRepoHostIdentity(candidate) !== getRepoHostIdentity(repo)
-  )
-  const hostId = getRepoExecutionHostId(repo)
-  return copies.length === 0 || copies.some((copy) => getRepoExecutionHostId(copy) === hostId)
-    ? null
-    : spaceIdOfKey(layout, projectSpaceKey(copies[0]))
-}
-
-type AddedKey = { key: string; spaceId: string }
-
-/** What was just created joins the Space on screen, or it would vanish as soon as it was added. */
-function keysJustAdded(
-  state: AppState,
-  previous: AppState,
-  { layout, active }: SpaceSnapshot
-): AddedKey[] {
-  // A reload lists every project anew, so only what came after it counts.
-  const since = Math.max(Date.now() - JUST_ADDED_MS, performance.timeOrigin)
-  const added: AddedKey[] = []
-  if (state.repos !== previous.repos) {
-    const known = new Set(previous.repos.map(getRepoHostIdentity))
-    for (const repo of state.repos) {
-      if (repo.addedAt >= since && !known.has(getRepoHostIdentity(repo))) {
-        added.push({
-          key: projectSpaceKey(repo),
-          spaceId: spaceIdOfOtherCopies(state, repo, layout) ?? active.id
-        })
-      }
-    }
-  }
-  if (state.projectGroups !== previous.projectGroups) {
-    const known = new Set(previous.projectGroups.map((group) => group.id))
-    for (const group of state.projectGroups) {
-      if (group.createdAt >= since && !known.has(group.id)) {
-        const hostId = getProjectGroupExecutionHostIdForRows(group, LOCAL_EXECUTION_HOST_ID)
-        added.push({ key: groupSpaceKey(hostId, group.id), spaceId: active.id })
-      }
-    }
-  }
-  if (selectFolderWorkspaces(state) !== selectFolderWorkspaces(previous)) {
-    const known = new Set(selectFolderWorkspaces(previous).map((workspace) => workspace.id))
-    for (const workspace of selectFolderWorkspaces(state)) {
-      if (
-        workspace.createdAt >= since &&
-        workspace.projectGroupId.startsWith(THREAD_HOME_GROUP_PREFIX) &&
-        !known.has(workspace.id)
-      ) {
-        const hostId = getFolderWorkspaceExecutionHostIdForRows({
-          folderWorkspace: workspace,
-          projectGroup: state.projectGroups.find((group) => group.id === workspace.projectGroupId),
-          defaultHostId: LOCAL_EXECUTION_HOST_ID
-        })
-        added.push({ key: chatSpaceKey(hostId, workspace.id), spaceId: active.id })
-      }
-    }
-  }
-  return added.filter(({ key }) => claimingSpaceId(layout, key) === undefined)
 }
 
 /** A row on the list can belong to a parent in this Space, so opening it needs no other one. */
@@ -402,12 +328,6 @@ export function followWorkspaceSpaces(): () => void {
     }
     if (state.repos !== before.repos) {
       saveSpaces((layout) => followProjectHosts(layout, state.repos))
-    }
-    const added = keysJustAdded(state, before, spaces)
-    if (added.length > 0) {
-      saveSpaces((layout) =>
-        added.reduce((next, { key, spaceId }) => moveKeysToSpace(next, [key], spaceId), layout)
-      )
     }
     const reveal = state.pendingRevealWorktree
     if (

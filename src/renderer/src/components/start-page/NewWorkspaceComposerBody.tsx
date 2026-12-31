@@ -27,7 +27,7 @@ import {
   ComposerAddProjectDialog
 } from '../new-workspace/composer/composer-lazy-dialogs'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { useFirstRepoIdInSpace } from '@/components/sidebar/spaces/space-scope'
+import { useFirstRepoIdInSpace } from '@/lib/spaces/space-scope'
 import { useHeadingSpaceId } from '@/components/sidebar/spaces/space-slide'
 import NewWorkspaceComposerCard from '@/components/new-workspace/composer/NewWorkspaceComposerCard'
 import { restoreAgentSettingsInvoker } from '@/components/agent/restore-agent-settings-invoker'

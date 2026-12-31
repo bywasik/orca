@@ -3,10 +3,10 @@ import { createPortal, flushSync } from 'react-dom'
 import { HISTORY_SWIPE_TRIGGER_DISTANCE } from '#shared/history-swipe/history-swipe-gesture'
 import type { SpaceSwipeUpdate } from '#shared/history-swipe/space-swipe'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
-import { hasSpaces, neighborSpace, type Space } from './space-layout'
+import { hasSpaces, neighborSpace, type Space } from '@/lib/spaces/space-layout'
 import { drawSpacePreview } from './space-previews'
 import { offerSpaceSlide, setHeadingSpaceId } from './space-slide'
-import { beforeSpaceChange, readSpaces, useSpaces } from './space-storage'
+import { beforeSpaceChange, readSpaces, useSpaces } from '@/lib/spaces/space-storage'
 import { rubberBand, SpaceStrip } from './space-swipe-motion'
 import { showNeighborSpace, showSpace, startSpaceChange } from './space-switching'
 import { captureSpaceView, restoreSpaceScroll } from './space-view-snapshots'
@@ -54,7 +54,8 @@ function useSpaceViewMemory(
     return beforeSpaceChange(() => {
       const viewport = titleRef.current?.parentElement
       if (viewport) {
-        captureSpaceView(readSpaces().active.id, viewport)
+        // The rows on screen: deleting a Space makes another one active before they change.
+        captureSpaceView(shownId.current, viewport)
       }
     })
   }, [on, titleRef])

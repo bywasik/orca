@@ -22,7 +22,7 @@ import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useListMultiSelection } from '@/lib/list-interaction/use-list-multi-selection'
 import { useReusedArrayIdentity } from '@/lib/list-interaction/use-reused-array-identity'
 import { useAppStore } from '@/store'
-import { useSpaces } from '../../spaces/space-storage'
+import { useSpaces } from '@/lib/spaces/space-storage'
 import { focusActiveWorkspaceSurfaceFromSidebar } from './focus-workspace-surface'
 import { markSidebarListPointerFocus } from './list-pointer-focus'
 

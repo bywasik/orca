@@ -2,8 +2,8 @@ import { useMemo } from 'react'
 import { mapAgentStatusStateToVisualStatus } from '@/lib/agent-status/aggregation/worktree-agent-status'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { selectKnownWorktreeById } from '@/store/workspaces/selection/known-worktree-selection'
-import type { SpaceLayout } from './space-layout'
-import { spaceIdOfWorkspace } from './space-scope'
+import type { SpaceLayout } from '@/lib/spaces/space-layout'
+import { spaceIdOfWorkspace } from '@/lib/spaces/space-scope'
 
 export function useWaitingSpaces(layout: SpaceLayout): ReadonlySet<string> {
   const ids = useAppStoreFields(

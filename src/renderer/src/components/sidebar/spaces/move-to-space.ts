@@ -8,9 +8,9 @@ import {
   spaceIdOfKey,
   undoMove,
   type SpaceLayout
-} from './space-layout'
+} from '@/lib/spaces/space-layout'
 import { spaceName } from './space-name'
-import { readSpaces, saveSpaces } from './space-storage'
+import { readSpaces, saveSpaces } from '@/lib/spaces/space-storage'
 
 const spaceIdsByRepo = (layout: SpaceLayout): ReadonlyMap<string, string> =>
   new Map(

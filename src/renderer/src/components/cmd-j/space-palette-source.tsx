@@ -4,10 +4,10 @@ import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { navigateFromRail, returnToTerminalView } from '@/components/app-rail/app-rail-navigation'
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store/index'
-import { hasSpaces } from '../sidebar/spaces/space-layout'
+import { hasSpaces } from '@/lib/spaces/space-layout'
 import { spaceName } from '../sidebar/spaces/space-name'
 import { slideToSpace } from '../sidebar/spaces/space-slide'
-import { useSpaces } from '../sidebar/spaces/space-storage'
+import { useSpaces } from '@/lib/spaces/space-storage'
 import { SpaceGlyph } from '../sidebar/spaces/SpaceGlyph'
 import {
   matchPaletteExtraFields,

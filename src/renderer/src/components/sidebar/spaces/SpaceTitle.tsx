@@ -1,5 +1,5 @@
 import { useTranslate } from '@/i18n/use-translate'
-import type { Space } from './space-layout'
+import type { Space } from '@/lib/spaces/space-layout'
 import { spaceName } from './space-name'
 
 export function SpaceTitle({ space }: { space: Space }): React.JSX.Element {

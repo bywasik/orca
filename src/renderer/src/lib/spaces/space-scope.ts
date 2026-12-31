@@ -19,8 +19,6 @@ import type { Worktree } from '#shared/worktree/types'
 import { readBots } from '@/lib/bot-catalog-snapshot'
 import { findBotByWorkspace } from '@/lib/bots/workspaces/bot-workspace'
 import { findIndexedRepoOwnerForHost } from '@/lib/workspace/ownership/repo-owner-index'
-import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
-import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
 import type { AppState } from '@/store/types'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
@@ -28,14 +26,11 @@ import {
   claimingSpaceId,
   DEFAULT_SPACE_ID,
   groupSpaceKey,
-  hasSpaces,
   projectSpaceKey,
   spaceIdOfKey,
   type SpaceLayout
 } from './space-layout'
-import { readSpaces, useSpaces, type SpaceSnapshot } from './space-storage'
-
-const isScoped = ({ layout }: SpaceSnapshot): boolean => hasSpaces(layout) && isMainWindow()
+import { isScoped, readSpaces, useSpaces, type SpaceSnapshot } from './space-storage'
 
 const repoCache = new WeakMap<readonly Repo[], { revision: number; scoped: Repo[] }>()
 
@@ -142,6 +137,19 @@ export const spaceIdOfListedGroup = (
     group.id,
     getProjectGroupExecutionHostIdForRows(group, LOCAL_EXECUTION_HOST_ID)
   )
+
+type ListedProject = { repo: Repo }
+
+export function isListedInSpace(spaces = readSpaces()): (project: ListedProject) => boolean {
+  const scoped = isScoped(spaces)
+  return ({ repo }) =>
+    !scoped || spaceIdOfKey(spaces.layout, projectSpaceKey(repo)) === spaces.active.id
+}
+
+export function useIsListedInSpace(): (project: ListedProject) => boolean {
+  const spaces = useSpaces()
+  return useMemo(() => isListedInSpace(spaces), [spaces])
+}
 
 export function useReposHiddenOutsideSpace(repos: readonly Repo[]): readonly Repo[] {
   const spaces = useSpaces()
@@ -251,7 +259,7 @@ export function spaceIdOfWorkspace(
   }
   const repo =
     findIndexedRepoOwnerForHost(repos, workspace.repoId, hostId) ??
-    getIndexedRepoMap(repos).get(workspace.repoId)
+    repos.find(({ id }) => id === workspace.repoId)
   return repo ? spaceIdOfKey(layout, projectSpaceKey(repo)) : null
 }
 

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { SidebarThread } from '../threads/thread-record'
-import { useInActiveSpace } from './space-scope'
+import { useInActiveSpace } from '@/lib/spaces/space-scope'
 
 type ThreadLists = { threads: SidebarThread[]; doneThreads: SidebarThread[] }
 
