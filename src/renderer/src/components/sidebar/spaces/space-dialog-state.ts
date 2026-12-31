@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { createListenerSet } from '#shared/collections/listener-set'
-import type { Space } from './space-layout'
+import type { Space } from '@/lib/spaces/space-layout'
 
 export type SpaceDialogAction =
   | { kind: 'new'; keys: readonly string[]; name?: string }

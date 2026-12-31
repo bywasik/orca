@@ -8,7 +8,7 @@ import {
   setVisibleWorktreeShortcutTargets,
   type VisibleWorktreeShortcutTarget
 } from '@/components/sidebar/worktree-list/listing/visible-worktrees'
-import { useSpaceBotFilter } from '@/components/sidebar/spaces/space-bots'
+import { useSpaceBotFilter } from '@/lib/spaces/space-bots'
 import { useWorktreeActivityStatuses } from '@/components/sidebar/workspace-card/activity/use-worktree-activity-statuses'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Bot } from '../../../../../shared/bot-types'

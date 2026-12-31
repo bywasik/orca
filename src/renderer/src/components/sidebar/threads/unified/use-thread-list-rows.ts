@@ -20,7 +20,7 @@ import {
   createThreadListRowsBuilder,
   type ThreadListRowsBuilder
 } from './unified-thread-rows'
-import { useSpaceScopedGroups } from '../../spaces/space-scope'
+import { useSpaceScopedGroups } from '@/lib/spaces/space-scope'
 import type { useListedThreads } from './use-listed-threads'
 import { useThreadListLanes } from './use-thread-list-lanes'
 

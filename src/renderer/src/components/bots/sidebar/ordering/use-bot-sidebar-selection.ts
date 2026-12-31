@@ -4,7 +4,7 @@ import {
   type ListMultiSelection,
   useListMultiSelection
 } from '@/lib/list-interaction/use-list-multi-selection'
-import { useSpaces } from '@/components/sidebar/spaces/space-storage'
+import { useSpaces } from '@/lib/spaces/space-storage'
 import { shallow } from '@/store/shallow'
 import type { Bot } from '../../../../../../shared/bot-types'
 import type { BotGroup } from '../../../../../../shared/bots/groups/bot-group'

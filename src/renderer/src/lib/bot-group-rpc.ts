@@ -1,6 +1,7 @@
 import type { BotGroup } from '../../../shared/bots/groups/bot-group'
 import { stampBotGroupHost } from './bot-group-catalog-snapshot'
 import { callRememberedRuntimeWrite } from '@/runtime/rpc/calls/remembered-runtime-write'
+import { claimCreatedBotGroup } from './spaces/claim-added-projects'
 import { botTarget, callBotRpc, type BotOnHost } from './bot-hosts'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import type { RpcSendParams } from '#shared/rpc-contract/rpc-send-params'
@@ -32,5 +33,7 @@ export async function createBotGroup(host: BotOnHost, roster: object): Promise<B
     'bots.groups.create',
     roster
   )
-  return stampBotGroupHost(host.hostId, group)
+  const created = stampBotGroupHost(host.hostId, group)
+  claimCreatedBotGroup(created)
+  return created
 }

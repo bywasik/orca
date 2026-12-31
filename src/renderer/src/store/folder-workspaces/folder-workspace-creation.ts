@@ -1,4 +1,5 @@
 import { THREAD_HOME_REQUEST } from '../../../../shared/folder-workspaces/thread-home'
+import { claimCreatedChat } from '@/lib/spaces/claim-added-projects'
 import { translate } from '@/i18n/i18n'
 import { getRuntimeEnvironmentRegistration } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
 import type { AppStoreGet, AppStoreSet } from '../types'
@@ -78,7 +79,9 @@ export function createFolderWorkspaceCreateAction(
         ),
         folderWorkspacePathStatuses: {}
       }))
-      if (!threadHome) {
+      if (threadHome) {
+        claimCreatedChat(ownedWorkspace, projectGroups)
+      } else {
         holdCreatedSidebarWorkspace({ folderWorkspace: ownedWorkspace })
       }
       return { ...result, folderWorkspace: ownedWorkspace }

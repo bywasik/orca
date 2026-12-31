@@ -1,8 +1,8 @@
 import { useCallback, useMemo } from 'react'
 import { isRepoHiddenFromProjects } from '#shared/project/catalog/hidden-projects'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { projectSpaceKey, spaceIdOfKey, type Space } from './space-layout'
-import { useSpaces } from './space-storage'
+import { projectSpaceKey, spaceIdOfKey, type Space } from '@/lib/spaces/space-layout'
+import { useSpaces } from '@/lib/spaces/space-storage'
 import { mountSpaceView, readSpaceView } from './space-view-snapshots'
 import { SpaceTitle } from './SpaceTitle'
 

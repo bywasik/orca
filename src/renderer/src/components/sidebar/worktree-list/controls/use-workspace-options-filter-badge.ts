@@ -8,7 +8,7 @@ import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { summarizeActiveWorkspaceFilters } from '../../../../../../shared/workspace-view/workspace-row-filters'
 import { isRepoHidden } from '../../../../../../shared/project/catalog/hidden-projects'
 import type { Repo } from '#shared/repository/repo-types'
-import { useReposHiddenOutsideSpace } from '../../spaces/space-scope'
+import { useReposHiddenOutsideSpace } from '@/lib/spaces/space-scope'
 import {
   selectSidebarFilterState,
   sidebarWorkspaceRowFilters

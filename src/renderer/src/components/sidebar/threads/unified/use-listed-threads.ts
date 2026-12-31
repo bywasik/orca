@@ -46,7 +46,7 @@ import {
   useInActiveSpace,
   useReposHiddenOutsideSpace,
   useReposInSpace
-} from '../../spaces/space-scope'
+} from '@/lib/spaces/space-scope'
 import type { SidebarThread } from '../thread-record'
 import { useKeptWorkspace } from '../use-kept-workspace'
 import type { UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'

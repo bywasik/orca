@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { SPACE_SWIPE_ATTR } from '#shared/history-swipe/space-swipe'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
-import { hasSpaces } from './space-layout'
-import { useSpaces } from './space-storage'
+import { hasSpaces } from '@/lib/spaces/space-layout'
+import { useSpaces } from '@/lib/spaces/space-storage'
 import { followWorkspaceSpaces } from './space-switching'
 
 const useSpacesOn = (): boolean => hasSpaces(useSpaces().layout) && isMainWindow()

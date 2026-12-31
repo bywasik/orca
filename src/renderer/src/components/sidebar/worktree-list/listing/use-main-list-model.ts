@@ -48,7 +48,7 @@ import { selectPendingWorktreeCreationKeys as creationKeys } from './pending-wor
 import { useEffectiveCollapsedGroups } from './use-collapsed-groups'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useMainVisibleRepos } from './use-main-visible-repos'
-import { useSpaceScopedFolders } from '../../spaces/space-scope'
+import { useSpaceScopedFolders } from '@/lib/spaces/space-scope'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useOrderHeldWhileEngaged, useProjectRecencyHeldWhileEngaged } from './use-order-hold'
 import { useReusedArrayIdentity } from '@/lib/list-interaction/use-reused-array-identity'

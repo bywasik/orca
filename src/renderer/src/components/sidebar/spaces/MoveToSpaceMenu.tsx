@@ -26,8 +26,9 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
 import { useBotGroups } from '@/lib/bot-group-list'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
+import { copiesOnOtherHosts } from '@/lib/spaces/claim-added-projects'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { spaceKeyOfBot } from './space-bots'
+import { spaceKeyOfBot } from '@/lib/spaces/bot-space-key'
 import {
   botSpaceKey,
   DEFAULT_SPACE_ID,
@@ -36,12 +37,12 @@ import {
   moveKeysToSpace,
   projectSpaceKey,
   spaceIdOfKey
-} from './space-layout'
+} from '@/lib/spaces/space-layout'
 import { openSpaceDialog } from './space-dialog-state'
 import { spaceName } from './space-name'
 import { moveToSpace } from './move-to-space'
-import { spaceIdOfListedGroup } from './space-scope'
-import { useSpaces } from './space-storage'
+import { spaceIdOfListedGroup } from '@/lib/spaces/space-scope'
+import { useSpaces } from '@/lib/spaces/space-storage'
 import { useDeleteSpace } from './use-delete-space'
 import { SpaceGlyph } from './SpaceGlyph'
 
@@ -131,9 +132,12 @@ export function MoveProjectToSpaceMenu({
   label?: string
 }): React.JSX.Element | null {
   const { layout } = useSpaces()
+  const catalog = { projects: useAppStoreKey('projects'), repos: useAppStoreKey('repos') }
+  // One project can be on several computers, and a menu may know only one of them.
+  const copies = repos.flatMap((repo) => [repo, ...copiesOnOtherHosts(catalog, repo)])
   return (
     <MoveToSpaceMenu
-      keys={repos.map((repo) => projectSpaceKey(repo))}
+      keys={[...new Set(copies.map(projectSpaceKey))]}
       name={repos[0].displayName}
       spaceId={spaceIdOfKey(layout, projectSpaceKey(repos[0]))}
       label={label}

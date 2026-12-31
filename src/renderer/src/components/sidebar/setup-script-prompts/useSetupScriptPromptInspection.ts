@@ -62,7 +62,12 @@ export function useSetupScriptPromptInspection(input: {
     if (activeRepo && (waitingForWorktree || isDismissed)) {
       invalidateCachedSetupScriptPromptState(getRepoHostIdentity(activeRepo))
     }
-    if (!sidebarOpen || !activeRepo || !isGitRepoKind(activeRepo) || isDismissed) {
+    if (!activeRepo) {
+      // An empty Space opens no project; the unsaved draft waits for its own.
+      setPromptState(null)
+      return
+    }
+    if (!sidebarOpen || !isGitRepoKind(activeRepo) || isDismissed) {
       setPromptState(null)
       setSetupDraftEdit(null)
       return

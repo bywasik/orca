@@ -22,7 +22,7 @@ export const EMPTY_SPACE_LAYOUT: SpaceLayout = {
 
 export const hasSpaces = (layout: SpaceLayout): boolean => layout.spaces.length > 1
 
-type HostedRepo = Pick<Repo, 'id' | 'connectionId' | 'executionHostId'>
+export type HostedRepo = Pick<Repo, 'id' | 'connectionId' | 'executionHostId'>
 
 /** By the repo's own host, never the server picked in Settings: picking another would lose every key. */
 export function projectSpaceKey(repo: HostedRepo): string {

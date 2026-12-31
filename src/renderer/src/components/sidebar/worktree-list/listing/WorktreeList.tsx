@@ -50,7 +50,7 @@ import {
   useSpaceScopedFolders,
   useSpaceScopedGroups,
   useReposHiddenOutsideSpace
-} from '../../spaces/space-scope'
+} from '@/lib/spaces/space-scope'
 import { useCurrentWindowProjectScope } from '@/lib/workspace/ownership/window-ownership-client'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../../../shared/sidebar-list/feed/sidebar-inputs-switch'

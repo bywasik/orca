@@ -12,10 +12,10 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/compon
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { offerSpaceFinder, useSpaceRowCrowded } from './space-finder'
-import { hasSpaces } from './space-layout'
+import { hasSpaces } from '@/lib/spaces/space-layout'
 import { spaceName } from './space-name'
 import { slideToSpace, useHeadingSpaceId } from './space-slide'
-import { useSpaces } from './space-storage'
+import { useSpaces } from '@/lib/spaces/space-storage'
 import { SpaceGlyph } from './SpaceGlyph'
 import { useWaitingSpaces } from './use-waiting-spaces'
 

@@ -5,6 +5,11 @@ import type { AppStoreGet, AppStoreSet } from '../types'
 import type { NestedRepoScanResult } from '../../../../shared/project/groups/project-group-types'
 import { callRuntimeRpc } from '../../runtime/rpc/calls/runtime-rpc-call'
 import { runtimeTargetForOwnerEnvironment } from '../../runtime/rpc/targets/runtime-client-target'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  toRuntimeExecutionHostId
+} from '#shared/execution-host/execution-host'
+import { claimAddedProject, claimCreatedGroup } from '@/lib/spaces/claim-added-projects'
 import { translate } from '@/i18n/i18n'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import type { RepoSlice } from '../repos/repo-state'
@@ -106,6 +111,18 @@ export function createNestedRepositoryActions(
         await (args.runtimeEnvironmentId
           ? get().fetchRuntimeEnvironmentRepos(args.runtimeEnvironmentId)
           : get().fetchRepos(catalogOptions))
+        // The refresh can fail or miss them, so these do not wait for the lists.
+        const executionHostId = args.runtimeEnvironmentId
+          ? toRuntimeExecutionHostId(args.runtimeEnvironmentId)
+          : LOCAL_EXECUTION_HOST_ID
+        if (result.group && !knownGroupIds.has(result.group.id)) {
+          claimCreatedGroup({ ...result.group, executionHostId })
+        }
+        for (const { status, projectId } of result.projects) {
+          if (status === 'imported' && projectId) {
+            claimAddedProject(get(), { id: projectId, executionHostId })
+          }
+        }
         set({ folderWorkspacePathStatuses: {} })
         return result
       } catch (err) {

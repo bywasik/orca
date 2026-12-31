@@ -17,9 +17,9 @@ import { isRepoHidden } from '../../../../../shared/project/catalog/hidden-proje
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { getRepoDisplayLabelsByPath } from '../../../../../shared/repository/appearance/repo-display-labels'
-import { hasSpaces } from '../spaces/space-layout'
-import { useReposInSpace } from '../spaces/space-scope'
-import { readSpaces } from '../spaces/space-storage'
+import { hasSpaces } from '@/lib/spaces/space-layout'
+import { useReposInSpace } from '@/lib/spaces/space-scope'
+import { readSpaces } from '@/lib/spaces/space-storage'
 import { hiddenProjectLabel } from './hidden-project-label'
 import { showHiddenProjectInSidebar } from './set-project-hidden'
 

@@ -6,11 +6,12 @@ import {
   readBots,
   subscribeToBotChanges
 } from '@/lib/bot-catalog-snapshot'
+import { spaceKeyOfBot } from '@/lib/spaces/bot-space-key'
+import { useBotLists } from '@/lib/spaces/space-bots'
+import { botSpaceKey, spaceIdOfKey, type SpaceLayout } from '@/lib/spaces/space-layout'
+import { spaceIdOfWorkspace } from '@/lib/spaces/space-scope'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { selectKnownWorktreeById } from '@/store/workspaces/selection/known-worktree-selection'
-import { spaceKeyOfBot, useBotLists } from './space-bots'
-import { botSpaceKey, spaceIdOfKey, type SpaceLayout } from './space-layout'
-import { spaceIdOfWorkspace } from './space-scope'
 
 const readAskingBots = (): string =>
   readBots()

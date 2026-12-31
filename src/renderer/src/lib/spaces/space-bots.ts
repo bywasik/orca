@@ -1,45 +1,21 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import {
-  LOCAL_EXECUTION_HOST_ID,
-  type ExecutionHostId
-} from '#shared/execution-host/execution-host'
-import {
   createBotOwnerMatcher,
   isTopLevelBotWorkspace,
   type BotOwnerMatchTarget
 } from '#shared/bots/workspaces/bot-homes'
-import { getFolderWorkspaceExecutionHostIdForRows } from '#shared/sidebar-list/hosts/host-filtering'
 import { physicalWorkspaceOf } from '#shared/workspace/identity/person-workspace-key'
 import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import type { Worktree } from '#shared/worktree/types'
 import { readBots, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import { readBotGroups, subscribeToBotGroupChanges } from '@/lib/bot-group-catalog-snapshot'
 import { findBotByWorkspace } from '@/lib/bots/workspaces/bot-workspace'
-import { findIndexedRepoOwnerForHost } from '@/lib/workspace/ownership/repo-owner-index'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
-import { sharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
-import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
 import type { AppState } from '@/store/types'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
-import { botSpaceKey, hasSpaces, projectSpaceKey, spaceIdOfKey } from './space-layout'
+import { spaceKeyOfBot, type SpaceBot } from './bot-space-key'
+import { botSpaceKey, hasSpaces, spaceIdOfKey } from './space-layout'
 import { useSpaces } from './space-storage'
-
-export type SpaceBot = { hostId: ExecutionHostId; id: string; projectId?: string | null }
-export type SpaceBotCatalog = Pick<AppState, 'repos' | 'projects'>
-
-/** What decides a bot's Space: its project, or the bot itself when it has none here. */
-export function spaceKeyOfBot({ repos, projects }: SpaceBotCatalog, bot: SpaceBot): string {
-  const project = bot.projectId && projects.find(({ id }) => id === bot.projectId?.trim())
-  const repoIds = project
-    ? [...project.sourceRepoIds, ...(project.members ?? []).flatMap(({ repoId }) => repoId ?? [])]
-    : []
-  // The project's copy on the bot's own computer is the one it works in.
-  const repo =
-    repoIds.map((id) => findIndexedRepoOwnerForHost(repos, id, bot.hostId)).find(Boolean) ??
-    repoIds.map((id) => getIndexedRepoMap(repos).get(id)).find(Boolean)
-  return repo ? projectSpaceKey(repo) : botSpaceKey(bot)
-}
 
 export type BotLists = {
   bots: ReturnType<typeof readBots>
@@ -127,41 +103,4 @@ export function takeBotsWithoutProject(state: AppState): { key: string; projectK
     projectKeys.delete(key)
     return projectKey ? [{ key, projectKey }] : []
   })
-}
-
-const settled = new Set<string>()
-
-/** Reports each new bot or group once; only a home dates a group, so one without waits. */
-export function takeNewBotKeys(state: AppState, since: number): string[] {
-  const keys: string[] = []
-  const settle = (bot: SpaceBot, addedAt: number): void => {
-    const key = botSpaceKey(bot)
-    settled.add(key)
-    if (addedAt >= since && spaceKeyOfBot(state, bot) === key) {
-      keys.push(key)
-    }
-  }
-  for (const bot of readBots()) {
-    if (!settled.has(botSpaceKey(bot))) {
-      settle(bot, sharedBotHostOf(bot.hostId)?.placedAt ?? bot.createdAt)
-    }
-  }
-  for (const group of readBotGroups()) {
-    if (settled.has(botSpaceKey(group))) {
-      continue
-    }
-    const home = selectFolderWorkspaces(state).find(
-      (folder) =>
-        folder.id === group.folderWorkspaceId &&
-        getFolderWorkspaceExecutionHostIdForRows({
-          folderWorkspace: folder,
-          projectGroup: state.projectGroups.find(({ id }) => id === folder.projectGroupId),
-          defaultHostId: LOCAL_EXECUTION_HOST_ID
-        }) === group.hostId
-    )
-    if (home) {
-      settle({ hostId: group.hostId, id: group.id }, home.createdAt)
-    }
-  }
-  return keys
 }

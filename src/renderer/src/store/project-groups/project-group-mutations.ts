@@ -24,6 +24,7 @@ import { getLastRootProjectRank } from '#shared/sidebar-list/sections/root-proje
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { applyProjectGroupDeleteCascade } from './project-group-removal-state'
 import { adoptFromEndpoint } from '../host-catalog/endpoint-catalog-adoption'
+import { claimCreatedGroup } from '@/lib/spaces/claim-added-projects'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { notifyProjectMoveFailed } from './project-move-failure-toast'
 import { toast } from 'sonner'
@@ -96,6 +97,7 @@ export function createProjectGroupMutationActions(
             folderWorkspacePathStatuses: {}
           }
         })
+        claimCreatedGroup(ownedGroup)
         return ownedGroup
       } catch (err) {
         console.error('Failed to create project group:', err)

@@ -2,10 +2,12 @@ import { useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
+import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { createListenerSet } from '#shared/collections/listener-set'
 import {
   DEFAULT_SPACE_ID,
   EMPTY_SPACE_LAYOUT,
+  hasSpaces,
   readSpaceLayout,
   resolveActiveSpace,
   type Space,
@@ -23,6 +25,8 @@ export type SpaceSnapshot = {
   /** Another Space is drawn for a picture; lists must not drop state for rows it lacks. */
   peeking: boolean
 }
+
+export const isScoped = ({ layout }: SpaceSnapshot): boolean => hasSpaces(layout) && isMainWindow()
 
 let peekedId: string | null = null
 

@@ -18,6 +18,7 @@ import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { selectBotsEnabled } from './bots-enabled'
+import { claimCreatedBot } from './spaces/claim-added-projects'
 import {
   publishBots as publish,
   readBots,
@@ -312,6 +313,7 @@ export async function createBot(
       ? getPairedWebClientEnvironmentId(useAppStore.getState())
       : null
   const listedHostId = serverId ? toRuntimeExecutionHostId(serverId) : hostId
+  claimCreatedBot(useAppStore.getState(), { ...bot, hostId: listedHostId })
   // The host's answer lists the bot: a list read sent before it, or one that fails, can't drop it.
   const endUpdate = beginBotHostUpdate(listedHostId)
   const listed = readHostBots(listedHostId)

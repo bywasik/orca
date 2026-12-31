@@ -1,6 +1,6 @@
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
-import type { Space } from './space-layout'
-import { peekAtSpace, readSpaces } from './space-storage'
+import type { Space } from '@/lib/spaces/space-layout'
+import { peekAtSpace, readSpaces } from '@/lib/spaces/space-storage'
 import { worktreeOpenedWith } from './space-switching'
 import {
   captureSpaceView,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Project } from '#shared/project/project-types'
 import type { Repo } from '#shared/repository/repo-types'
-import { spaceKeyOfBot } from './space-bots'
+import { spaceKeyOfBot } from './bot-space-key'
 
 const repo = (id: string, executionHostId?: Repo['executionHostId']): Repo => ({
   id,

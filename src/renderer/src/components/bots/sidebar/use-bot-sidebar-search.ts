@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { openBotGroup, selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import { routeWorkspaceSelectionToOwner } from '@/lib/workspace/ownership/window-ownership-client'
 import { isBotHomeOpenableHere } from '@/lib/workspace/ownership/route-bot-open'
-import { useSpaces } from '@/components/sidebar/spaces/space-storage'
+import { useSpaces } from '@/lib/spaces/space-storage'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {

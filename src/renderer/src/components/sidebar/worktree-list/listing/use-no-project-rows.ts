@@ -26,7 +26,7 @@ import {
   EMPTY_PAIRED_DEVICE_IDS_BY_ENVIRONMENT,
   getPairedDeviceIdsByEnvironment
 } from '#shared/workspace-view/workspace-creator-visibility'
-import { useReposHiddenOutsideSpace, useSpaceScopedFolders } from '../../spaces/space-scope'
+import { useReposHiddenOutsideSpace, useSpaceScopedFolders } from '@/lib/spaces/space-scope'
 import {
   mergeNoProjectRows,
   selectListedThreadHomes,

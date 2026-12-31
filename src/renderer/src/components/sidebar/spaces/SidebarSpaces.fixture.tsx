@@ -9,8 +9,8 @@ import type { Worktree } from '#shared/worktree/types'
 import Sidebar from '..'
 import { makeWorktree } from '../worktree-card-slot-fixture-seeds'
 import { openSpaceDialog } from './space-dialog-state'
-import { projectSpaceKey, type SpaceLayout } from './space-layout'
-import { ACTIVE_SPACE_KEY, SPACE_LAYOUT_KEY } from './space-storage'
+import { projectSpaceKey, type SpaceLayout } from '@/lib/spaces/space-layout'
+import { ACTIVE_SPACE_KEY, SPACE_LAYOUT_KEY } from '@/lib/spaces/space-storage'
 
 const NOW = 1_796_900_000_000
 const repo = (id: string, badgeColor: string): Repo => ({
